@@ -854,11 +854,19 @@ final class Puente {
     /// Crear la llave de un iPhone y desbloquear con ella. Solo para un iPhone emparejado y por la
     /// conexión cifrada: Safari no deja usar Face ID en una página sin cifrar, y la llave vale solo
     /// para la dirección cifrada del Mac.
+    /// Además, el iPhone tiene que haberse emparejado por la conexión cifrada: una llave entregada sin
+    /// cifrar pudo verse en la Wi-Fi, y con ella otro equipo podría crear su propia llave de Face ID
+    /// mientras el Mac espera una y después desbloquear el Mac.
     private func desbloqueoFaceID(_ p: Peticion) -> Respuesta {
         guard let iphone = emparejamiento.dispositivo(p.cabeceras["x-botonera"]) else { return noEmparejado() }
         guard p.cifrada else {
             return .json(["ok": false, "error": "Desbloquear con Face ID funciona solo con la conexión cifrada."],
                          estado: 403)
+        }
+        guard iphone.cifrado == true else {
+            Registro.anotar("Desbloquear con Face ID: rechacé a \(iphone.nombre) (\(p.ip)): se emparejó sin cifrar.")
+            return .json(["ok": false, "error": "Este iPhone se emparejó sin cifrar. Para usar Face ID, emparéjalo "
+                            + "otra vez por la conexión cifrada (en el Mac: «Emparejar un iPhone…»)."], estado: 403)
         }
         func falla(_ texto: String, _ estado: Int) -> Respuesta { .json(["ok": false, "error": texto], estado: estado) }
         switch (p.metodo, p.ruta) {
@@ -955,9 +963,11 @@ final class Puente {
             ? almacen.esperarCambio(desde: v, segundos: 20)
             : almacen.leer()
         almacen.marcarVisto()
-        // Lo que dicen las conversaciones con Claude viaja solo por la conexión cifrada (en prueba
-        // el servidor atiende solo a este Mac: ahí también va por la otra, para revisar el panel).
-        if !p.cifrada && !mando.prueba { e.claude.conversacion = nil }
+        // Lo que dicen las conversaciones con Claude viaja solo por la conexión cifrada y solo a un
+        // iPhone emparejado por ella: una llave entregada sin cifrar pudo verse en la Wi-Fi. (En prueba
+        // el servidor atiende solo a este Mac: ahí también va por la otra, para revisar el panel.)
+        let deConfianza = p.cifrada && emparejamiento.dispositivo(p.cabeceras["x-botonera"])?.cifrado == true
+        if !deConfianza && !mando.prueba { e.claude.conversacion = nil }
         let sobre = Envoltorio(v: version, i: almacen.instancia, p: recursos.marcaPanel(),
                                ahora: Date().timeIntervalSince1970 * 1000, estado: e)
         // Campos siempre en el mismo orden: el panel compara el texto para saber si algo cambió
