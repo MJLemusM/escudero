@@ -1,0 +1,6 @@
+.DS_Store
+# Escudero compila fuera de esta carpeta (~/Library/Caches/local.botonera), pero por si acaso:
+*.app/
+# Animaciones de Clawd (AGPL-3.0): se bajan aparte con ./traer-clawd.sh, nunca van al repositorio.
+clawd/
+*.gif

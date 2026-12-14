@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<title>Escudero · Conexión cifrada</title>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=escudero">
+<style>
+html{background:#000;-webkit-text-size-adjust:100%}
+body{margin:0;background:#000;color:#f2f2f7;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
+.w{max-width:640px;margin:0 auto;padding:22px 18px 40px;box-sizing:border-box}
+h1{font-size:26px;line-height:1.2;margin:0 0 8px}
+.int{color:#a1a1a6;margin:0 0 18px}
+#est{border-radius:14px;padding:14px 16px;background:#1c1c1e;margin-bottom:18px;font-weight:600;display:flex;align-items:center}
+#est i{flex:0 0 auto;width:12px;height:12px;border-radius:6px;background:#8e8e93;margin-right:12px;font-style:normal}
+#est.ok i{background:#30D158}
+#est.no i{background:#FF9F0A}
+#est.mal i{background:#FF453A}
+#est .bt{margin:0 0 0 auto;padding:9px 14px;flex:0 0 auto;display:none}
+#est.ok .bt{display:inline-block}
+#estt{min-width:0;padding-right:10px}
+#aviso{display:none;border-radius:14px;padding:14px 16px;background:#5c1d1a;margin-bottom:18px}
+.p{display:flex;margin-bottom:16px}
+.n{flex:0 0 32px;width:32px;height:32px;border-radius:16px;background:#2c2c2e;font-weight:700;display:flex;align-items:center;justify-content:center;margin-right:12px}
+.p.hecho .n{background:#0F6E56}
+.c{flex:1 1 auto;min-width:0}
+.t{font-weight:600;font-size:17px;margin:4px 0 4px}
+.d{color:#c7c7cc}
+.d b{color:#f2f2f7;font-weight:600}
+.chico{font-size:14px;color:#a1a1a6;margin-top:6px}
+.bt{display:inline-block;margin-top:10px;padding:12px 18px;border-radius:12px;background:#2c2c2e;color:#f2f2f7;font-weight:600;text-decoration:none}
+.bt.verde{background:#0F6E56}
+.bt.apagado{opacity:.4;pointer-events:none}
+.pie{font-size:13px;color:#8e8e93;margin-top:26px;line-height:1.45}
+</style>
+</head>
+<body>
+<div class="w">
+<h1 id="tit">Conexión cifrada</h1>
+<p class="int" id="intro">Así la llave de este iPhone viaja cifrada por la Wi-Fi y nadie más en la red puede leerla. Se hace una sola vez.</p>
+<div id="aviso"></div>
+<div id="est"><i></i><span id="estt">Revisando…</span><a class="bt verde" id="abrir2" href="#">Abrir el panel</a></div>
+
+<div class="p" id="p1"><div class="n">1</div><div class="c">
+<div class="t">Descarga el certificado</div>
+<div class="d">Safari te pregunta si permites descargar un perfil de configuración: toca <b>Permitir</b> y después <b>Cerrar</b>.</div>
+<a class="bt apagado" id="bajar" href="/certificado.cer">Descargar el certificado</a>
+<div class="chico">Si no aparece esa pregunta, abre esta página directo en Safari: escribe <b id="dire">su dirección</b> en la barra de Safari.</div>
+</div></div>
+
+<div class="p" id="p2"><div class="n">2</div><div class="c">
+<div class="t">Instálalo</div>
+<div class="d">Abre la app <b>Ajustes</b> (en algunos iPhone se llama <b>Configuración</b>). Arriba aparece <b>Perfil descargado</b>: tócalo, toca <b>Instalar</b>, escribe el código del iPhone y sigue tocando <b>Instalar</b> hasta que diga <b>Perfil instalado</b>. Si no aparece arriba, búscalo en <b>General › Admón. de dispositivos y VPN</b> (o <b>VPN y gestión de dispositivos</b>; en iOS antiguos, <b>General › Perfil</b>). Hazlo antes de 8 minutos; si no, iOS lo borra y hay que descargarlo otra vez.</div>
+<div class="chico">El perfil se llama <b class="nom">Botonera</b>: es el nombre antiguo de Escudero. Si tienes otro perfil «Botonera» más viejo, elimínalo primero: ya no sirve.</div>
+<div class="chico">¿Quieres comprobar que es el de tu Mac? Antes de instalarlo toca <b>Más detalles</b> y el certificado: al final, la huella <b>SHA-256</b> tiene que empezar igual que la que muestra la ventana de Escudero en el Mac.</div>
+</div></div>
+
+<div class="p" id="p3"><div class="n">3</div><div class="c">
+<div class="t">Confía en él</div>
+<div class="d">Ve a <b>General › Información</b>, baja hasta el final y entra a la última opción, la de <b>confianza de certificados</b>. Activa <b class="nom">Botonera</b> y toca <b>Continuar</b>.</div>
+<div class="chico">Esa lista solo muestra certificados ya instalados: si no aparece, falta terminar el paso 2.</div>
+</div></div>
+
+<div class="p" id="p4"><div class="n">4</div><div class="c">
+<div class="t">Vuelve a esta página</div>
+<div class="d" id="d4">Se da cuenta sola cuando el iPhone ya confía en el certificado, y se enciende este botón:</div>
+<a class="bt verde apagado" id="abrir" href="#">Abrir el panel cifrado</a>
+</div></div>
+
+<div class="p" id="p5"><div class="n">5</div><div class="c">
+<div class="t">Deja el panel nuevo en la pantalla de inicio</div>
+<div class="d" id="d5">En el panel cifrado toca <b>Compartir › Agregar a inicio</b> y ábrelo desde ese ícono. Para emparejarlo, en el Mac abre Escudero desde Spotlight y toca <b>Emparejar un iPhone…</b></div>
+<div class="chico">Cuando funcione, borra el ícono viejo: desde que el iPhone se empareja por la conexión cifrada, el panel sin cifrar queda apagado.</div>
+</div></div>
+
+<div class="pie">El certificado lo creó Escudero en tu Mac solo para firmar el de <b class="host">tu Mac</b>, y en seguida borró su clave: nadie puede usarlo para hacerse pasar por otro sitio. Para quitarlo: Ajustes › General › Admón. de dispositivos y VPN (o VPN y gestión de dispositivos; en iOS antiguos, Perfil) › Botonera › Eliminar perfil.</div>
+</div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i);};
+var info=null,revisando=false,confia=false,reloj=0,horaAvisada=false,abriendo=false;
+/* Llegó desde el QR de la ventana «Emparejar un iPhone»: cuando el iPhone confíe en el certificado,
+   abre sola Escudero con el código, y ahí se empareja. */
+var QR=(function(){var m=/[#&]c=(\d{6})(?:&|$)/.exec(location.hash||"");return m?m[1]:"";})();
+function destino(){return (info&&/^https:\/\//.test(info.https||"")?info.https:"/")+(QR?"?c="+QR:"");}
+if(QR){
+document.title="Escudero · Conectar este iPhone";
+$("tit").textContent="Conectar este iPhone";
+$("intro").textContent="Se hace una sola vez: el iPhone necesita el certificado de Escudero para hablar cifrado con tu Mac. Apenas confíe en él, se abre Escudero.";
+$("d4").textContent="Se da cuenta sola cuando el iPhone ya confía en el certificado y abre Escudero. Si no se abre, toca este botón:";
+$("d5").innerHTML="Escudero te pide agregarlo a la pantalla de inicio (<b>Compartir › Agregar a inicio</b>). Ábrelo desde ese ícono: se empareja solo con el Mac. Deja abierta en el Mac la ventana <b>Emparejar un iPhone</b> hasta que diga <b>Listo</b>.";
+$("abrir").textContent=$("abrir2").textContent="Abrir Escudero";
+}
+
+$("dire").textContent=location.host+"/cifrado";
+function avisar(texto){var av=$("aviso");av.style.display="block";av.textContent=(av.textContent?av.textContent+" ":"")+texto;}
+function lapso(ms){var m=Math.round(Math.abs(ms)/60000);if(m<120){return m+" minutos";}var h=Math.round(m/60);if(h<48){return h+" horas";}return Math.round(h/24)+" días";}
+/* Con la fecha mal, iOS no acepta el certificado: se compara con la hora del Mac. */
+function revisarHora(j){
+if(horaAvisada||typeof j.ahora!=="number"){return;}
+var dif=Date.now()-j.ahora;
+if(Math.abs(dif)<300000){return;}
+horaAvisada=true;
+avisar("La hora de este iPhone va "+lapso(dif)+(dif<0?" atrasada":" adelantada")+" respecto del Mac. Corrígela en Ajustes › General › Fecha y hora (activa Ajustar automáticamente): con la fecha mal, iOS no acepta el certificado.");
+}
+function estado(texto,clase){$("estt").textContent=texto;$("est").className=clase||"";}
+function nombres(){
+var i,n=document.querySelectorAll(".nom"),h=document.querySelectorAll(".host");
+for(i=0;i<n.length;i++){n[i].textContent=info.nombre||"Botonera";}
+var host=String(info.https||"").replace(/^https:\/\//,"").replace(/:\d+\/?$/,"");
+for(i=0;i<h.length;i++){h[i].textContent="«"+host+"»";}
+}
+function pintar(ok){
+confia=ok;
+var a=$("abrir");
+if(ok){
+if(reloj){clearInterval(reloj);reloj=0;}
+estado(QR?"Este iPhone ya confía en Escudero. Abriéndolo…":"Este iPhone ya confía en Escudero.","ok");
+a.className="bt verde";
+$("p1").className=$("p2").className=$("p3").className=$("p4").className="p hecho";
+if(QR&&!abriendo){abriendo=true;setTimeout(function(){location.href=destino();},700);}
+}else{
+if(!reloj){reloj=setInterval(revisar,2500);}
+estado("Este iPhone todavía no confía en el certificado de Escudero.","no");
+a.className="bt verde apagado";
+$("p1").className=$("p2").className=$("p3").className=$("p4").className="p";
+}
+}
+/* Carga una imagen por la conexión cifrada: solo se ve si el iPhone confía en el certificado. */
+function revisar(){
+if(!info||!info.listo||revisando||info.aqui){return;}
+revisando=true;
+var img=new Image(),listo=false;
+function fin(ok){if(listo){return;}listo=true;clearTimeout(t);revisando=false;pintar(ok);}
+var t=setTimeout(function(){fin(false);},6000);
+img.onload=function(){fin(true);};
+img.onerror=function(){fin(false);};
+img.src=info.https+"apple-touch-icon.png?t="+Date.now();
+}
+function pedir(cb){
+var x=new XMLHttpRequest();
+x.open("GET","/api/cifrado?t="+Date.now(),true);
+x.timeout=6000;
+x.onreadystatechange=function(){if(x.readyState!==4){return;}var j=null;try{j=JSON.parse(x.responseText);}catch(e){}cb(x.status==200&&j&&j.ok?j:null);};
+x.send(null);
+}
+function inicio(){
+pedir(function(j){
+if(!j){estado("No pude hablar con el Mac. Revisa que el iPhone esté en la misma Wi-Fi.","mal");setTimeout(inicio,4000);return;}
+info=j;
+revisarHora(j);
+nombres();
+if(/^https:\/\//.test(j.https||"")){$("abrir").href=$("abrir2").href=destino();}
+if(j.aqui){
+if(QR){location.replace("/?c="+QR);return;}
+estado("Esta página ya usa la conexión cifrada: el iPhone confía en Escudero.","ok");
+$("abrir").href=$("abrir2").href="/";$("abrir").textContent="Abrir el panel";$("abrir").className="bt verde";
+$("p1").className=$("p2").className=$("p3").className=$("p4").className="p hecho";
+return;
+}
+if(!j.listo){
+estado("La conexión cifrada aún no está lista en el Mac. Revisa la ventana de Escudero en el Mac.","mal");
+$("bajar").className="bt apagado";
+setTimeout(inicio,4000);
+return;
+}
+$("bajar").className="bt";
+if(!reloj){revisar();reloj=setInterval(revisar,2500);}
+});
+}
+if(/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(navigator.userAgent)){
+avisar("Esta página se abrió en otro navegador: ábrela en Safari, que es donde se instala el certificado. Copia esta dirección y pégala en la barra de Safari: "+location.href);
+}
+if(window.navigator.standalone===true){
+avisar("Abre esta página en Safari, no desde el ícono de Escudero: en Safari entra a "+location.href);
+}
+document.addEventListener("visibilitychange",function(){if(!document.hidden){revisar();}},false);
+window.addEventListener("pageshow",function(){revisar();},false);
+inicio();
+})();
+</script>
+</body>
+</html>

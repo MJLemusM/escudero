@@ -1,0 +1,328 @@
+{
+  "_como_editar": "Cada app se reconoce por su identificador (bundle id). Cada botón tiene id, etiqueta, icono y atajo, por ejemplo cmd+shift+z. Teclas válidas: letras, números, coma, punto, return, enter, tab, space, delete, esc y flechas (up, down, left, right). Los primeros 8 botones son los que se ven en el modo de 8. La Botonera vuelve a leer este archivo sola al guardarlo.",
+  "apps": {
+    "com.apple.garageband10": {
+      "nombre": "GarageBand",
+      "botones": [
+        {"id": "grabar", "etiqueta": "Grabar", "icono": "rec", "atajo": "r"},
+        {"id": "reproducir", "etiqueta": "Reproducir", "icono": "play", "atajo": "space"},
+        {"id": "inicio", "etiqueta": "Al inicio", "icono": "start", "atajo": "return"},
+        {"id": "ciclo", "etiqueta": "Ciclo", "icono": "cycle", "atajo": "c"},
+        {"id": "metronomo", "etiqueta": "Metrónomo", "icono": "metro", "atajo": "k"},
+        {"id": "deshacer", "etiqueta": "Deshacer", "icono": "undo", "atajo": "cmd+z"},
+        {"id": "guardar", "etiqueta": "Guardar", "icono": "save", "atajo": "cmd+s"},
+        {"id": "nueva_pista", "etiqueta": "Nueva pista", "icono": "plus", "atajo": "cmd+opt+n"},
+        {"id": "editores", "etiqueta": "Editores", "icono": "grid", "atajo": "e"},
+        {"id": "biblioteca", "etiqueta": "Biblioteca", "icono": "books", "atajo": "y"},
+        {"id": "controles", "etiqueta": "Controles", "icono": "mixer", "atajo": "b"},
+        {"id": "rehacer", "etiqueta": "Rehacer", "icono": "redo", "atajo": "cmd+shift+z"}
+      ]
+    },
+    "com.apple.logic10": {
+      "nombre": "Logic Pro",
+      "botones": [
+        {"id": "grabar", "etiqueta": "Grabar", "icono": "rec", "atajo": "r"},
+        {"id": "reproducir", "etiqueta": "Reproducir", "icono": "play", "atajo": "space"},
+        {"id": "inicio", "etiqueta": "Al inicio", "icono": "start", "atajo": "return"},
+        {"id": "ciclo", "etiqueta": "Ciclo", "icono": "cycle", "atajo": "c"},
+        {"id": "metronomo", "etiqueta": "Metrónomo", "icono": "metro", "atajo": "k"},
+        {"id": "mezclador", "etiqueta": "Mezclador", "icono": "mixer", "atajo": "x"},
+        {"id": "deshacer", "etiqueta": "Deshacer", "icono": "undo", "atajo": "cmd+z"},
+        {"id": "guardar", "etiqueta": "Guardar", "icono": "save", "atajo": "cmd+s"},
+        {"id": "piano_roll", "etiqueta": "Piano roll", "icono": "grid", "atajo": "p"},
+        {"id": "biblioteca", "etiqueta": "Biblioteca", "icono": "books", "atajo": "y"},
+        {"id": "rehacer", "etiqueta": "Rehacer", "icono": "redo", "atajo": "cmd+shift+z"},
+        {"id": "nueva_pista", "etiqueta": "Nueva pista", "icono": "plus", "atajo": "cmd+opt+n"}
+      ]
+    },
+    "com.anthropic.claudefordesktop": {
+      "nombre": "Claude",
+      "botones": [
+        {"id": "nueva_sesion", "etiqueta": "Nueva sesión", "icono": "msgplus", "atajo": "cmd+n"},
+        {"id": "detener", "etiqueta": "Detener", "icono": "stop", "atajo": "esc"},
+        {"id": "captura", "etiqueta": "Captura", "icono": "shot", "atajo": "ctrl+shift+cmd+4"},
+        {"id": "pegar", "etiqueta": "Pegar", "icono": "paste", "atajo": "cmd+v"},
+        {"id": "copiar", "etiqueta": "Copiar", "icono": "copy", "atajo": "cmd+c"},
+        {"id": "deshacer", "etiqueta": "Deshacer", "icono": "undo", "atajo": "cmd+z"},
+        {"id": "barra_lateral", "etiqueta": "Barra lateral", "icono": "sidebar", "atajo": "cmd+b"},
+        {"id": "comandos", "etiqueta": "Comandos", "icono": "cmd", "atajo": "cmd+k"},
+        {"id": "buscar", "etiqueta": "Buscar", "icono": "search", "atajo": "cmd+f"},
+        {"id": "abrir_carpeta", "etiqueta": "Abrir carpeta", "icono": "folder", "atajo": "cmd+shift+o"},
+        {"id": "reabrir", "etiqueta": "Reabrir sesión", "icono": "reopen", "atajo": "cmd+shift+t"},
+        {"id": "ajustes", "etiqueta": "Ajustes", "icono": "settings", "atajo": "cmd+,"}
+      ]
+    },
+    "com.apple.finder": {
+      "nombre": "Finder",
+      "botones": [
+        {"id": "nueva_carpeta", "etiqueta": "Nueva carpeta", "icono": "folderplus", "atajo": "cmd+shift+n"},
+        {"id": "vista_rapida", "etiqueta": "Vista rápida", "icono": "eye", "atajo": "space"},
+        {"id": "buscar", "etiqueta": "Buscar", "icono": "search", "atajo": "cmd+f"},
+        {"id": "descargas", "etiqueta": "Descargas", "icono": "down", "atajo": "cmd+opt+l"},
+        {"id": "escritorio", "etiqueta": "Escritorio", "icono": "desk", "atajo": "cmd+shift+d"},
+        {"id": "subir", "etiqueta": "Carpeta superior", "icono": "up", "atajo": "cmd+up"},
+        {"id": "informacion", "etiqueta": "Información", "icono": "info", "atajo": "cmd+i"},
+        {"id": "duplicar", "etiqueta": "Duplicar", "icono": "copy", "atajo": "cmd+d"},
+        {"id": "nueva_ventana", "etiqueta": "Nueva ventana", "icono": "win", "atajo": "cmd+n"},
+        {"id": "ocultos", "etiqueta": "Archivos ocultos", "icono": "eyeoff", "atajo": "cmd+shift+."},
+        {"id": "aplicaciones", "etiqueta": "Aplicaciones", "icono": "apps", "atajo": "cmd+shift+a"},
+        {"id": "captura", "etiqueta": "Captura", "icono": "shot", "atajo": "cmd+shift+5"}
+      ]
+    },
+    "com.apple.Safari": {
+      "nombre": "Safari",
+      "botones": [
+        {"id": "nueva_pestana", "etiqueta": "Nueva pestaña", "icono": "tab", "atajo": "cmd+t"},
+        {"id": "cerrar_pestana", "etiqueta": "Cerrar pestaña", "icono": "close", "atajo": "cmd+w"},
+        {"id": "reabrir", "etiqueta": "Reabrir pestaña", "icono": "reopen", "atajo": "cmd+shift+t"},
+        {"id": "recargar", "etiqueta": "Recargar", "icono": "reload", "atajo": "cmd+r"},
+        {"id": "direccion", "etiqueta": "Barra de dirección", "icono": "addr", "atajo": "cmd+l"},
+        {"id": "buscar", "etiqueta": "Buscar en la página", "icono": "search", "atajo": "cmd+f"},
+        {"id": "anterior", "etiqueta": "Pestaña anterior", "icono": "left", "atajo": "ctrl+shift+tab"},
+        {"id": "siguiente", "etiqueta": "Pestaña siguiente", "icono": "right", "atajo": "ctrl+tab"},
+        {"id": "marcador", "etiqueta": "Agregar marcador", "icono": "bookmark", "atajo": "cmd+d"},
+        {"id": "historial", "etiqueta": "Historial", "icono": "history", "atajo": "cmd+y"},
+        {"id": "descargas", "etiqueta": "Descargas", "icono": "down", "atajo": "cmd+opt+l"},
+        {"id": "completa", "etiqueta": "Pantalla completa", "icono": "full", "atajo": "ctrl+cmd+f"}
+      ]
+    },
+    "com.google.Chrome": {
+      "nombre": "Chrome",
+      "botones": [
+        {"id": "nueva_pestana", "etiqueta": "Nueva pestaña", "icono": "tab", "atajo": "cmd+t"},
+        {"id": "cerrar_pestana", "etiqueta": "Cerrar pestaña", "icono": "close", "atajo": "cmd+w"},
+        {"id": "reabrir", "etiqueta": "Reabrir pestaña", "icono": "reopen", "atajo": "cmd+shift+t"},
+        {"id": "recargar", "etiqueta": "Recargar", "icono": "reload", "atajo": "cmd+r"},
+        {"id": "direccion", "etiqueta": "Barra de dirección", "icono": "addr", "atajo": "cmd+l"},
+        {"id": "buscar", "etiqueta": "Buscar en la página", "icono": "search", "atajo": "cmd+f"},
+        {"id": "anterior", "etiqueta": "Pestaña anterior", "icono": "left", "atajo": "ctrl+shift+tab"},
+        {"id": "siguiente", "etiqueta": "Pestaña siguiente", "icono": "right", "atajo": "ctrl+tab"},
+        {"id": "marcador", "etiqueta": "Agregar marcador", "icono": "bookmark", "atajo": "cmd+d"},
+        {"id": "historial", "etiqueta": "Historial", "icono": "history", "atajo": "cmd+y"},
+        {"id": "descargas", "etiqueta": "Descargas", "icono": "down", "atajo": "cmd+opt+l"},
+        {"id": "completa", "etiqueta": "Pantalla completa", "icono": "full", "atajo": "ctrl+cmd+f"}
+      ]
+    },
+    "com.brave.Browser": {
+      "nombre": "Brave",
+      "botones": [
+        {"id": "nueva_pestana", "etiqueta": "Nueva pestaña", "icono": "tab", "atajo": "cmd+t"},
+        {"id": "cerrar_pestana", "etiqueta": "Cerrar pestaña", "icono": "close", "atajo": "cmd+w"},
+        {"id": "reabrir", "etiqueta": "Reabrir pestaña", "icono": "reopen", "atajo": "cmd+shift+t"},
+        {"id": "recargar", "etiqueta": "Recargar", "icono": "reload", "atajo": "cmd+r"},
+        {"id": "direccion", "etiqueta": "Barra de dirección", "icono": "addr", "atajo": "cmd+l"},
+        {"id": "buscar", "etiqueta": "Buscar en la página", "icono": "search", "atajo": "cmd+f"},
+        {"id": "anterior", "etiqueta": "Pestaña anterior", "icono": "left", "atajo": "ctrl+shift+tab"},
+        {"id": "siguiente", "etiqueta": "Pestaña siguiente", "icono": "right", "atajo": "ctrl+tab"},
+        {"id": "marcador", "etiqueta": "Agregar marcador", "icono": "bookmark", "atajo": "cmd+d"},
+        {"id": "historial", "etiqueta": "Historial", "icono": "history", "atajo": "cmd+y"},
+        {"id": "descargas", "etiqueta": "Descargas", "icono": "down", "atajo": "cmd+opt+l"},
+        {"id": "completa", "etiqueta": "Pantalla completa", "icono": "full", "atajo": "ctrl+cmd+f"}
+      ]
+    },
+    "com.apple.Music": {
+      "nombre": "Música",
+      "botones": [
+        {"id": "actual", "etiqueta": "Canción actual", "icono": "music", "atajo": "cmd+l"},
+        {"id": "bajar", "etiqueta": "Bajar volumen", "icono": "voldown", "atajo": "cmd+down"},
+        {"id": "subir", "etiqueta": "Subir volumen", "icono": "vol", "atajo": "cmd+up"},
+        {"id": "informacion", "etiqueta": "Información", "icono": "info", "atajo": "cmd+i"},
+        {"id": "buscar", "etiqueta": "Buscar", "icono": "search", "atajo": "cmd+f"},
+        {"id": "nueva_lista", "etiqueta": "Nueva lista", "icono": "plan", "atajo": "cmd+n"},
+        {"id": "completa", "etiqueta": "Pantalla completa", "icono": "full", "atajo": "ctrl+cmd+f"},
+        {"id": "copiar", "etiqueta": "Copiar", "icono": "copy", "atajo": "cmd+c"},
+        {"id": "anterior", "etiqueta": "Anterior", "icono": "prev", "atajo": "cmd+left"},
+        {"id": "reproducir", "etiqueta": "Reproducir", "icono": "play", "atajo": "space"},
+        {"id": "siguiente", "etiqueta": "Siguiente", "icono": "next", "atajo": "cmd+right"},
+        {"id": "deshacer", "etiqueta": "Deshacer", "icono": "undo", "atajo": "cmd+z"}
+      ]
+    },
+    "com.apple.mail": {
+      "nombre": "Mail",
+      "botones": [
+        {"id": "nuevo", "etiqueta": "Nuevo correo", "icono": "compose", "atajo": "cmd+n"},
+        {"id": "responder", "etiqueta": "Responder", "icono": "reply", "atajo": "cmd+r"},
+        {"id": "responder_todos", "etiqueta": "Responder a todos", "icono": "replyall", "atajo": "cmd+shift+r"},
+        {"id": "reenviar", "etiqueta": "Reenviar", "icono": "forward", "atajo": "cmd+shift+f"},
+        {"id": "archivar", "etiqueta": "Archivar", "icono": "archive", "atajo": "ctrl+cmd+a"},
+        {"id": "eliminar", "etiqueta": "Eliminar", "icono": "trash", "atajo": "delete"},
+        {"id": "no_leido", "etiqueta": "Leído / no leído", "icono": "unread", "atajo": "cmd+shift+u"},
+        {"id": "recibir", "etiqueta": "Recibir correo", "icono": "inbox", "atajo": "cmd+shift+n"},
+        {"id": "enviar", "etiqueta": "Enviar", "icono": "send", "atajo": "cmd+shift+d"},
+        {"id": "adjuntar", "etiqueta": "Adjuntar", "icono": "clip", "atajo": "cmd+shift+a"},
+        {"id": "no_deseado", "etiqueta": "No deseado", "icono": "junk", "atajo": "cmd+shift+j"},
+        {"id": "buscar", "etiqueta": "Buscar", "icono": "search", "atajo": "cmd+opt+f"}
+      ]
+    },
+    "com.apple.Notes": {
+      "nombre": "Notas",
+      "botones": [
+        {"id": "nueva", "etiqueta": "Nueva nota", "icono": "compose", "atajo": "cmd+n"},
+        {"id": "lista_tareas", "etiqueta": "Lista de tareas", "icono": "plan", "atajo": "cmd+shift+l"},
+        {"id": "marcar", "etiqueta": "Marcar tarea", "icono": "check", "atajo": "cmd+shift+u"},
+        {"id": "titulo", "etiqueta": "Título", "icono": "title", "atajo": "cmd+shift+t"},
+        {"id": "encabezado", "etiqueta": "Encabezado", "icono": "heading", "atajo": "cmd+shift+h"},
+        {"id": "vinetas", "etiqueta": "Viñetas", "icono": "bullets", "atajo": "cmd+shift+7"},
+        {"id": "tabla", "etiqueta": "Tabla", "icono": "grid", "atajo": "cmd+opt+t"},
+        {"id": "buscar", "etiqueta": "Buscar en todas", "icono": "search", "atajo": "cmd+opt+f"},
+        {"id": "subencabezado", "etiqueta": "Subencabezado", "icono": "heading2", "atajo": "cmd+shift+j"},
+        {"id": "cuerpo", "etiqueta": "Texto normal", "icono": "body", "atajo": "cmd+shift+b"},
+        {"id": "numerada", "etiqueta": "Lista numerada", "icono": "numbered", "atajo": "cmd+shift+9"},
+        {"id": "carpeta", "etiqueta": "Nueva carpeta", "icono": "folderplus", "atajo": "cmd+shift+n"}
+      ]
+    },
+    "com.apple.reminders": {
+      "nombre": "Recordatorios",
+      "botones": [
+        {"id": "nuevo", "etiqueta": "Nuevo recordatorio", "icono": "plus", "atajo": "cmd+n"},
+        {"id": "completado", "etiqueta": "Completado", "icono": "check", "atajo": "cmd+shift+c"},
+        {"id": "bandera", "etiqueta": "Bandera", "icono": "flag", "atajo": "cmd+shift+f"},
+        {"id": "ver_completados", "etiqueta": "Ver completados", "icono": "eye", "atajo": "cmd+shift+h"},
+        {"id": "nueva_lista", "etiqueta": "Nueva lista", "icono": "listplus", "atajo": "cmd+shift+n"},
+        {"id": "buscar", "etiqueta": "Buscar", "icono": "search", "atajo": "cmd+f"},
+        {"id": "deshacer", "etiqueta": "Deshacer", "icono": "undo", "atajo": "cmd+z"},
+        {"id": "rehacer", "etiqueta": "Rehacer", "icono": "redo", "atajo": "cmd+shift+z"},
+        {"id": "lista_1", "etiqueta": "Lista 1", "icono": "bookmark", "atajo": "cmd+1"},
+        {"id": "lista_2", "etiqueta": "Lista 2", "icono": "bookmark", "atajo": "cmd+2"},
+        {"id": "lista_3", "etiqueta": "Lista 3", "icono": "bookmark", "atajo": "cmd+3"},
+        {"id": "lista_4", "etiqueta": "Lista 4", "icono": "bookmark", "atajo": "cmd+4"}
+      ]
+    },
+    "net.whatsapp.WhatsApp": {
+      "nombre": "WhatsApp",
+      "botones": [
+        {"id": "nuevo_chat", "etiqueta": "Nuevo chat", "icono": "msgplus", "atajo": "cmd+n"},
+        {"id": "buscar", "etiqueta": "Buscar", "icono": "search", "atajo": "cmd+f"},
+        {"id": "foto", "etiqueta": "Enviar foto", "icono": "photo", "atajo": "ctrl+shift+p"},
+        {"id": "archivo", "etiqueta": "Enviar archivo", "icono": "clip", "atajo": "ctrl+shift+f"},
+        {"id": "emoji", "etiqueta": "Emoji", "icono": "emoji", "atajo": "cmd+e"},
+        {"id": "no_leido", "etiqueta": "No leído", "icono": "unread", "atajo": "cmd+shift+u"},
+        {"id": "archivar", "etiqueta": "Archivar", "icono": "archive", "atajo": "cmd+shift+e"},
+        {"id": "silenciar", "etiqueta": "Silenciar", "icono": "bellx", "atajo": "cmd+shift+m"},
+        {"id": "fijar", "etiqueta": "Fijar chat", "icono": "pin", "atajo": "cmd+shift+p"},
+        {"id": "info", "etiqueta": "Info del contacto", "icono": "info", "atajo": "cmd+shift+i"},
+        {"id": "buscar_chat", "etiqueta": "Buscar en el chat", "icono": "chatsearch", "atajo": "cmd+opt+f"},
+        {"id": "bloquear", "etiqueta": "Bloquear WhatsApp", "icono": "lock", "atajo": "cmd+l"}
+      ]
+    },
+    "com.apple.Preview": {
+      "nombre": "Vista Previa",
+      "botones": [
+        {"id": "miniaturas", "etiqueta": "Miniaturas", "icono": "sidebar", "atajo": "cmd+opt+2"},
+        {"id": "pagina_anterior", "etiqueta": "Página anterior", "icono": "up", "atajo": "opt+up"},
+        {"id": "pagina_siguiente", "etiqueta": "Página siguiente", "icono": "arrowdown", "atajo": "opt+down"},
+        {"id": "marcado", "etiqueta": "Marcado", "icono": "pen", "atajo": "cmd+shift+a"},
+        {"id": "resaltar", "etiqueta": "Resaltar", "icono": "marker", "atajo": "ctrl+cmd+h"},
+        {"id": "texto", "etiqueta": "Agregar texto", "icono": "title", "atajo": "ctrl+cmd+t"},
+        {"id": "girar_izquierda", "etiqueta": "Girar izquierda", "icono": "rotl", "atajo": "cmd+l"},
+        {"id": "girar_derecha", "etiqueta": "Girar derecha", "icono": "rotr", "atajo": "cmd+r"},
+        {"id": "recortar", "etiqueta": "Recortar", "icono": "crop", "atajo": "cmd+k"},
+        {"id": "ajustar", "etiqueta": "Ajustar a ventana", "icono": "fit", "atajo": "cmd+9"},
+        {"id": "ir_pagina", "etiqueta": "Ir a la página", "icono": "gopage", "atajo": "cmd+opt+g"},
+        {"id": "inspector", "etiqueta": "Inspector", "icono": "info", "atajo": "cmd+i"}
+      ]
+    },
+    "com.microsoft.Word": {
+      "nombre": "Word",
+      "botones": [
+        {"id": "negrita", "etiqueta": "Negrita", "icono": "bold", "atajo": "cmd+b"},
+        {"id": "cursiva", "etiqueta": "Cursiva", "icono": "italic", "atajo": "cmd+i"},
+        {"id": "subrayado", "etiqueta": "Subrayado", "icono": "underline", "atajo": "cmd+u"},
+        {"id": "titulo_1", "etiqueta": "Título 1", "icono": "heading", "atajo": "cmd+opt+1"},
+        {"id": "titulo_2", "etiqueta": "Título 2", "icono": "heading2", "atajo": "cmd+opt+2"},
+        {"id": "normal", "etiqueta": "Texto normal", "icono": "body", "atajo": "cmd+shift+n"},
+        {"id": "cambios", "etiqueta": "Control de cambios", "icono": "track", "atajo": "cmd+shift+e"},
+        {"id": "comentario", "etiqueta": "Comentario", "icono": "comment", "atajo": "cmd+opt+a"},
+        {"id": "centrar", "etiqueta": "Centrar", "icono": "alignc", "atajo": "cmd+e"},
+        {"id": "ortografia", "etiqueta": "Ortografía", "icono": "spell", "atajo": "cmd+opt+l"},
+        {"id": "reemplazar", "etiqueta": "Buscar y reemplazar", "icono": "search", "atajo": "ctrl+h"},
+        {"id": "deshacer", "etiqueta": "Deshacer", "icono": "undo", "atajo": "cmd+z"}
+      ]
+    },
+    "com.microsoft.Powerpoint": {
+      "nombre": "PowerPoint",
+      "botones": [
+        {"id": "presentar", "etiqueta": "Presentar", "icono": "present", "atajo": "cmd+shift+return"},
+        {"id": "desde_actual", "etiqueta": "Desde la actual", "icono": "play", "atajo": "cmd+return"},
+        {"id": "anterior", "etiqueta": "Anterior", "icono": "left", "atajo": "left"},
+        {"id": "siguiente", "etiqueta": "Siguiente", "icono": "right", "atajo": "right"},
+        {"id": "pantalla_negra", "etiqueta": "Pantalla negra", "icono": "blackout", "atajo": "b"},
+        {"id": "laser", "etiqueta": "Puntero láser", "icono": "laser", "atajo": "cmd+l"},
+        {"id": "presentador", "etiqueta": "Vista presentador", "icono": "presenter", "atajo": "opt+return"},
+        {"id": "terminar", "etiqueta": "Terminar", "icono": "stop", "atajo": "esc"},
+        {"id": "nueva", "etiqueta": "Nueva diapositiva", "icono": "plus", "atajo": "cmd+shift+n"},
+        {"id": "duplicar", "etiqueta": "Duplicar", "icono": "copy", "atajo": "cmd+shift+d"},
+        {"id": "pluma", "etiqueta": "Pluma", "icono": "pen", "atajo": "cmd+p"},
+        {"id": "clasificador", "etiqueta": "Clasificador", "icono": "grid", "atajo": "cmd+2"}
+      ]
+    },
+    "com.microsoft.teams2": {
+      "nombre": "Teams",
+      "botones": [
+        {"id": "microfono", "etiqueta": "Micrófono", "icono": "mic", "atajo": "cmd+shift+m"},
+        {"id": "camara", "etiqueta": "Cámara", "icono": "cam", "atajo": "cmd+shift+o"},
+        {"id": "mano", "etiqueta": "Levantar la mano", "icono": "hand", "atajo": "cmd+shift+k"},
+        {"id": "compartir", "etiqueta": "Compartir", "icono": "share", "atajo": "cmd+shift+e"},
+        {"id": "contestar", "etiqueta": "Contestar", "icono": "answer", "atajo": "cmd+shift+a"},
+        {"id": "rechazar", "etiqueta": "Rechazar", "icono": "decline", "atajo": "cmd+shift+d"},
+        {"id": "salir", "etiqueta": "Salir de la llamada", "icono": "hangup", "atajo": "cmd+shift+h", "color": "#E24B4A"},
+        {"id": "admitir", "etiqueta": "Admitir", "icono": "personplus", "atajo": "cmd+shift+y"},
+        {"id": "contestar_video", "etiqueta": "Contestar con video", "icono": "cam", "atajo": "cmd+shift+v"},
+        {"id": "buscar", "etiqueta": "Buscar", "icono": "search", "atajo": "cmd+e"},
+        {"id": "nuevo_chat", "etiqueta": "Nuevo chat", "icono": "msgplus", "atajo": "cmd+n"},
+        {"id": "atajos", "etiqueta": "Atajos de Teams", "icono": "cmd", "atajo": "cmd+."}
+      ]
+    },
+    "us.zoom.xos": {
+      "nombre": "Zoom",
+      "botones": [
+        {"id": "microfono", "etiqueta": "Micrófono", "icono": "mic", "atajo": "cmd+shift+a"},
+        {"id": "camara", "etiqueta": "Cámara", "icono": "cam", "atajo": "cmd+shift+v"},
+        {"id": "compartir", "etiqueta": "Compartir pantalla", "icono": "share", "atajo": "cmd+shift+s"},
+        {"id": "mano", "etiqueta": "Levantar la mano", "icono": "hand", "atajo": "opt+y"},
+        {"id": "chat", "etiqueta": "Chat", "icono": "chat", "atajo": "cmd+shift+h"},
+        {"id": "participantes", "etiqueta": "Participantes", "icono": "people", "atajo": "cmd+u"},
+        {"id": "pausar", "etiqueta": "Pausar compartir", "icono": "pause", "atajo": "cmd+shift+t"},
+        {"id": "salir", "etiqueta": "Salir de la reunión", "icono": "hangup", "atajo": "cmd+w", "color": "#E24B4A"},
+        {"id": "vista", "etiqueta": "Cambiar vista", "icono": "grid", "atajo": "cmd+shift+w"},
+        {"id": "pantalla_completa", "etiqueta": "Pantalla completa", "icono": "full", "atajo": "cmd+shift+f"},
+        {"id": "invitar", "etiqueta": "Invitar", "icono": "personplus", "atajo": "cmd+i"},
+        {"id": "minima", "etiqueta": "Ventana mínima", "icono": "win", "atajo": "cmd+shift+m"}
+      ]
+    },
+    "com.microsoft.VSCode": {
+      "nombre": "VS Code",
+      "botones": [
+        {"id": "ir_archivo", "etiqueta": "Ir a archivo", "icono": "file", "atajo": "cmd+p"},
+        {"id": "comandos", "etiqueta": "Comandos", "icono": "cmd", "atajo": "cmd+shift+p"},
+        {"id": "barra_lateral", "etiqueta": "Barra lateral", "icono": "sidebar", "atajo": "cmd+b"},
+        {"id": "panel", "etiqueta": "Panel y terminal", "icono": "term", "atajo": "cmd+j"},
+        {"id": "buscar", "etiqueta": "Buscar en archivos", "icono": "search", "atajo": "cmd+shift+f"},
+        {"id": "formatear", "etiqueta": "Formatear", "icono": "format", "atajo": "shift+opt+f"},
+        {"id": "guardar_todo", "etiqueta": "Guardar todo", "icono": "save", "atajo": "cmd+opt+s"},
+        {"id": "git", "etiqueta": "Git", "icono": "branch", "atajo": "ctrl+shift+g"},
+        {"id": "explorador", "etiqueta": "Explorador", "icono": "folder", "atajo": "cmd+shift+e"},
+        {"id": "ir_linea", "etiqueta": "Ir a la línea", "icono": "gopage", "atajo": "ctrl+g"},
+        {"id": "subir_linea", "etiqueta": "Subir línea", "icono": "up", "atajo": "opt+up"},
+        {"id": "bajar_linea", "etiqueta": "Bajar línea", "icono": "arrowdown", "atajo": "opt+down"}
+      ]
+    }
+  },
+  "general": {
+    "nombre": "General",
+    "botones": [
+      {"id": "copiar", "etiqueta": "Copiar", "icono": "copy", "atajo": "cmd+c"},
+      {"id": "pegar", "etiqueta": "Pegar", "icono": "paste", "atajo": "cmd+v"},
+      {"id": "deshacer", "etiqueta": "Deshacer", "icono": "undo", "atajo": "cmd+z"},
+      {"id": "rehacer", "etiqueta": "Rehacer", "icono": "redo", "atajo": "cmd+shift+z"},
+      {"id": "guardar", "etiqueta": "Guardar", "icono": "save", "atajo": "cmd+s"},
+      {"id": "buscar", "etiqueta": "Buscar", "icono": "search", "atajo": "cmd+f"},
+      {"id": "nueva_pestana", "etiqueta": "Nueva pestaña", "icono": "tab", "atajo": "cmd+t"},
+      {"id": "captura", "etiqueta": "Captura", "icono": "shot", "atajo": "ctrl+shift+cmd+4"},
+      {"id": "seleccionar_todo", "etiqueta": "Seleccionar todo", "icono": "selall", "atajo": "cmd+a"},
+      {"id": "nueva_ventana", "etiqueta": "Nueva ventana", "icono": "win", "atajo": "cmd+n"},
+      {"id": "pantalla_completa", "etiqueta": "Pantalla completa", "icono": "full", "atajo": "ctrl+cmd+f"},
+      {"id": "cerrar", "etiqueta": "Cerrar", "icono": "close", "atajo": "cmd+w"}
+    ]
+  }
+}

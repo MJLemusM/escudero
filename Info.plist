@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>es</string>
+	<!-- El nombre que se ve es «Escudero» (es.lproj/InfoPlist.strings). Aquí sigue «Botonera»,
+	     igual que el archivo, para que macOS muestre el nombre traducido. -->
+	<key>CFBundleDisplayName</key>
+	<string>Botonera</string>
+	<key>CFBundleExecutable</key>
+	<string>Botonera</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.botonera</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>Botonera</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.5.0</string>
+	<key>CFBundleVersion</key>
+	<string>5</string>
+	<key>LSHasLocalizedDisplayName</key>
+	<true/>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Escudero muestra en tu iPhone las pestañas del navegador, lo que seleccionas en el Finder y la canción que suena en Música.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Escudero muestra su panel en tu iPhone a través de la Wi-Fi de la casa.</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>© 2026 MJLemusM · Licencia MIT</string>
+</dict>
+</plist>

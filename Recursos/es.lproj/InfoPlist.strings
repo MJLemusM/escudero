@@ -1,0 +1,6 @@
+/* El nombre que se ve en el Finder, Spotlight y Ajustes del Sistema. El archivo sigue siendo
+   Botonera.app (con LSHasLocalizedDisplayName, macOS muestra este nombre en su lugar). */
+CFBundleDisplayName = "Escudero";
+CFBundleName = "Escudero";
+NSAppleEventsUsageDescription = "Escudero muestra en tu iPhone las pestañas del navegador, lo que seleccionas en el Finder y la canción que suena en Música.";
+NSLocalNetworkUsageDescription = "Escudero muestra su panel en tu iPhone a través de la Wi-Fi de la casa.";

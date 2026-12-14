@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<!-- Pantalla completa: con «black» iOS 26 dejaba 47 pt vacíos arriba en horizontal. Ahora el panel
+     usa toda la pantalla y se aparta solo de la muesca y de la barra de inicio (env(safe-area-inset-*)). -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Escudero">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=escudero">
+<title>Escudero</title>
+<script>
+// Si algo falla en Safari 12, se ve en pantalla y el Mac lo anota en su registro.
+window.onerror=function(m,s,l,c){try{var t=String(m)+" (línea "+l+":"+c+")";var x=new XMLHttpRequest();x.open("POST","/api/error",true);x.setRequestHeader("Content-Type","application/json");x.send(JSON.stringify({m:t,ua:navigator.userAgent}));var d=document.getElementById("err");if(!d){d=document.createElement("div");d.id="err";(document.body||document.documentElement).appendChild(d);}d.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#7a1f1f;color:#fff;font:14px -apple-system,sans-serif;padding:10px 12px;border-radius:10px";d.textContent="Error en el panel: "+t;}catch(e){}};
+</script>
+<style>
+html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden}
+body{color:#f2f2f7;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:rgba(0,0,0,0);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+#app{position:fixed;top:0;left:0;right:0;bottom:0;padding:8px;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));box-sizing:border-box;display:flex;flex-direction:column}
+#tabs{display:flex;flex:0 0 auto;margin:0 10px 0 6px}
+.band{flex:0 0 52px;height:52px;border-radius:14px;background:#1c1c1e;display:flex;align-items:center;padding:0 10px 0 4px;box-sizing:border-box;margin-bottom:8px}
+#who{display:flex;align-items:center;flex:1 1 auto;min-width:0;height:100%;cursor:pointer}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#aviso{display:none;flex:0 0 auto;background:#412402;color:#FAC775;font-size:14px;line-height:1.3;border-radius:10px;padding:6px 12px;margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#aviso.on{display:block}
+#pg{flex:1 1 auto;position:relative;min-height:0}
+.grid{position:absolute;top:0;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:8px}
+.k{background:#2c2c2e;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;line-height:1.15;text-align:center;padding:0 4px;cursor:pointer;-webkit-transition:-webkit-transform .08s;transition:transform .08s}
+.k svg{width:30px;height:30px;margin-bottom:6px;flex:0 0 auto}
+.big .k{font-size:17px}
+.big .k svg{width:42px;height:42px;margin-bottom:10px}
+.k.dn{background:#48484a;-webkit-transform:scale(.96);transform:scale(.96)}
+.k.on{background:#0F6E56}
+.k.vacio{background:transparent;cursor:default}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tb{height:44px;padding:0 11px;border-radius:11px;font-size:15px;color:#a1a1a6;display:flex;align-items:center;cursor:pointer;position:relative;margin-left:3px}
+.tb.on{background:#3a3a3c;color:#fff}
+/* Chispa de Claude: la imagen es una máscara y el color sale del estado */
+.chw{width:42px;height:42px;flex:0 0 42px;display:flex;align-items:center;justify-content:center}
+.ch{width:30px;height:30px;background-color:#6e6e73;-webkit-mask-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%23000' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M12 2.5v19M2.5 12h19M5.3 5.3l13.4 13.4M18.7 5.3L5.3 18.7'/%3E%3C/g%3E%3C/svg%3E");-webkit-mask-size:contain;-webkit-mask-repeat:no-repeat;-webkit-mask-position:center}
+.s-wk .ch{background-color:#D97757;-webkit-animation:gira 2.6s linear infinite;animation:gira 2.6s linear infinite}
+.s-as .ch{background-color:#EF9F27;-webkit-animation:late .9s ease-in-out infinite;animation:late .9s ease-in-out infinite}
+.s-ha .ch{background-color:#5DCAA5}
+.s-sl .ch{background-color:#6e6e73}
+.chg{width:84px;height:84px;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+.chg .ch{width:66px;height:66px}
+/* Clawd: animaciones de clawd-on-desk (AGPL-3.0) que manda el Mac si están en su carpeta de datos; si no, queda la chispa */
+.clw{display:none;width:100%;height:100%;object-fit:contain}
+.cw .clw{display:block}
+.cw .ch{display:none}
+.cw .chw{width:54px;height:46px;flex-basis:54px}
+.cw .chg{width:132px;height:100px}
+@media (max-height:340px){.cw .chg{width:100px;height:76px}}
+.s-as .band{-webkit-animation:pb 1s ease-in-out infinite;animation:pb 1s ease-in-out infinite}
+.s-ha .band{background:#04342C}
+@-webkit-keyframes gira{from{-webkit-transform:rotate(0deg)}to{-webkit-transform:rotate(360deg)}}
+@keyframes gira{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@-webkit-keyframes late{0%,100%{-webkit-transform:scale(1)}50%{-webkit-transform:scale(1.22)}}
+@keyframes late{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
+@-webkit-keyframes pb{0%,100%{background:#412402}50%{background:#633806}}
+@keyframes pb{0%,100%{background:#412402}50%{background:#633806}}
+/* Pestaña App: tarjeta de la app a la izquierda, botones a la derecha */
+.av{position:absolute;top:0;left:0;right:0;bottom:0;display:flex}
+.cx{flex:0 0 35%;max-width:300px;min-width:0;background:#1c1c1e;border-radius:16px;margin-right:8px;padding:12px;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
+.av .grid{position:relative;top:auto;left:auto;right:auto;bottom:auto;flex:1 1 auto;min-width:0;height:100%}
+.chd{display:flex;align-items:center;flex:0 0 auto;margin-bottom:10px}
+.ai{width:44px;height:44px;flex:0 0 44px;border-radius:10px;background-color:#2c2c2e;background-size:contain;background-repeat:no-repeat;background-position:center}
+.ai.ok{background-color:transparent}
+.chn{min-width:0;margin-left:10px;flex:1 1 auto}
+.ctt{font-size:17px;font-weight:600}
+.cst{font-size:13px;color:#a1a1a6;margin-top:2px}
+.cbd{flex:1 1 auto;min-height:0;position:relative}
+.ctit{font-size:18px;line-height:1.3;font-weight:500;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;word-wrap:break-word}
+.cvac{font-size:15px;line-height:1.35;color:#8e8e93}
+.cmsg{font-size:15px;line-height:1.35;color:#d1d1d6}
+.cbtn{margin-top:12px;min-height:46px;border-radius:12px;background:#0F6E56;color:#fff;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;cursor:pointer;text-align:center;padding:0 8px}
+.cbtn.dn{background:#0b5242}
+.tl{position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.tr{padding:7px 10px;border-radius:10px;margin-bottom:5px;background:#2c2c2e;cursor:pointer}
+.tr.on{background:#0F6E56}
+.tr.dn{background:#48484a}
+.trt{font-size:15px;font-weight:600}
+.trs{font-size:12px;color:#a1a1a6;margin-top:1px}
+.tr.on .trs{color:#bfe3d6}
+/* Sesiones de Claude: tocar una muestra su conversación (la elegida va con borde verde) */
+.sr{height:66px;box-sizing:border-box;display:flex;align-items:center;background:#1c1c1e;border-radius:14px;padding:0 14px;margin-bottom:8px;cursor:pointer}
+.sr.dn{background:#48484a}
+.sr.vj{opacity:.62}
+.srp{width:12px;height:12px;border-radius:6px;flex:0 0 12px;margin-right:12px}
+.srn{font-size:17px;font-weight:600}
+.srs{font-size:14px;color:#a1a1a6}
+.srt{font-size:13px;color:#a1a1a6;margin-left:8px;white-space:nowrap}
+.sgr{font-size:13px;color:#8e8e93;padding:2px 6px 8px}
+.cta{margin-top:12px;padding:10px 18px;border-radius:12px;background:#EF9F27;color:#1c1c1e;font-size:16px;font-weight:600;cursor:pointer}
+.cta.dn{background:#c27c18}
+.sr.sel{background:#232325;box-shadow:inset 0 0 0 2px #5DCAA5}
+/* Conversación de la sesión elegida: lo que escribiste (verde), lo que contestó Claude y sus pasos */
+.cv{position:absolute;top:0;left:0;right:0;bottom:0;background:#1c1c1e;border-radius:16px;display:flex;flex-direction:column;overflow:hidden}
+.cvh{flex:0 0 auto;display:flex;align-items:center;padding:7px 8px 7px 14px;border-bottom:1px solid #2c2c2e}
+.cvn{font-size:16px;font-weight:600}
+.cvs{font-size:12px;color:#a1a1a6;margin-top:1px}
+.cvb{flex:0 0 auto;height:36px;padding:0 12px;border-radius:10px;background:#2c2c2e;font-size:14px;display:flex;align-items:center;margin-left:8px;cursor:pointer;white-space:nowrap}
+.cvb.te{background:#EF9F27;color:#1c1c1e;font-weight:600}
+.cvb.dn{background:#48484a}
+.cvl{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 10px 2px}
+.mr{display:flex;margin-bottom:6px}
+.mr.tu{justify-content:flex-end}
+.m{max-width:88%;min-width:0;padding:7px 11px;border-radius:14px;border-bottom-left-radius:5px;background:#2c2c2e;font-size:14px;line-height:1.35;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;word-break:break-word}
+.mr.tu .m{background:#0F6E56;color:#fff;border-bottom-left-radius:14px;border-bottom-right-radius:5px}
+.mr.pr .m{background:#412402;color:#FAC775}
+.m.pa{max-width:100%;margin:0 auto;background:none;padding:0 4px;font-size:12px;color:#8e8e93;text-align:center}
+.m code{font-family:Menlo,monospace;font-size:12px;background:rgba(255,255,255,.1);border-radius:4px;padding:0 3px}
+.cvx{font-size:13px;color:#8e8e93;text-align:center;padding:2px 8px 8px}
+.cvu{flex:0 0 auto;display:flex;align-items:center;padding:6px 14px 8px;border-top:1px solid #2c2c2e;font-size:12px;color:#a1a1a6}
+/* Mac: cómo anda el Mac (izquierda) y botones para acomodar la ventana de la app al frente (derecha) */
+.mst{position:absolute;left:0;top:0;bottom:0;width:calc(40% - 4px);background:#1c1c1e;border-radius:16px;padding:6px 14px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-around;overflow:hidden}
+.mf{display:flex;align-items:center;min-height:0}
+.mf svg{width:22px;height:22px;flex:0 0 22px;margin-right:10px;color:#a1a1a6}
+.mfx{flex:1 1 auto;min-width:0}
+.mfe{font-size:13px;color:#a1a1a6}
+.mfs{font-size:12px;color:#8e8e93}
+.mfv{font-size:16px;font-weight:600;margin-left:8px;white-space:nowrap}
+.mfb{height:4px;border-radius:2px;background:#3a3a3c;margin-top:3px;overflow:hidden}
+.mfb div{height:100%;border-radius:2px}
+.mvg{position:absolute;right:0;top:0;bottom:0;width:calc(60% - 4px)}
+.mvg .k{font-size:13px}
+.mvg .k svg{width:34px;height:34px;margin-bottom:5px}
+/* Dock: las apps abiertas en el Mac, en el orden de su Dock; la que está al frente va en verde */
+.dkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));grid-gap:8px}
+.dk{background:#1c1c1e;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 4px;box-sizing:border-box;min-width:0;cursor:pointer}
+.dk.on{background:#0F6E56}
+.dk.dn{background:#48484a}
+.dki{width:52px;height:52px;flex:0 0 auto;border-radius:12px;background-color:#2c2c2e;background-size:contain;background-repeat:no-repeat;background-position:center;color:#8e8e93;display:flex;align-items:center;justify-content:center}
+.dki.ok,.dki.no{background-color:transparent}
+.dki svg{width:34px;height:34px}
+.dk.hid .dki{opacity:.45}
+.dk.hid .dkn{color:#8e8e93}
+.dkn{width:100%;font-size:12px;text-align:center;margin-top:6px}
+.dkv{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;background:#1c1c1e;border-radius:14px;color:#a1a1a6;font-size:16px;text-align:center;padding:0 16px}
+/* El aviso que la app muestra sobre su ícono del Dock (el número rojo); el borde toma el color de la tecla */
+.dkw{position:relative;flex:0 0 auto}
+.dkb{position:absolute;top:-7px;right:-12px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#FF3B30;color:#fff;font-size:13px;font-weight:600;line-height:22px;text-align:center;box-sizing:border-box;white-space:nowrap;box-shadow:0 0 0 2px #1c1c1e}
+.dk.on .dkb{box-shadow:0 0 0 2px #0F6E56}
+.dk.dn .dkb{box-shadow:0 0 0 2px #48484a}
+/* Atajos: la carpeta «Escudero» de la app Atajos del Mac; el que corre va en verde y late */
+.ati{color:#fff}
+.ati svg{width:30px;height:30px}
+.atn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.2;word-wrap:break-word;padding:0 2px;box-sizing:border-box}
+.dk.on .ati{-webkit-animation:brilla 1s ease-in-out infinite;animation:brilla 1s ease-in-out infinite}
+@-webkit-keyframes brilla{0%,100%{opacity:1}50%{opacity:.45}}
+@keyframes brilla{0%,100%{opacity:1}50%{opacity:.45}}
+.dk.bad{box-shadow:inset 0 0 0 2px #B3261E}
+.dkv .atx{font-size:14px;color:#8e8e93;margin-top:8px}
+@media (max-height:340px){.dki{width:40px;height:40px;border-radius:10px}.dki svg{width:28px;height:28px}.ati svg{width:24px;height:24px}.dkn{font-size:11px;margin-top:4px}.dkb{top:-6px;right:-10px;min-width:18px;height:18px;line-height:18px;border-radius:9px;font-size:11px;padding:0 5px}}
+/* Sistema: por dónde suena el Mac; al tocarla se elige otra salida */
+.ksal{grid-column:4 / span 2;flex-direction:row;justify-content:flex-start;padding:0 14px;text-align:left}
+#sali{display:flex;flex:0 0 auto}
+.ksal svg{margin:0 10px 0 0}
+.salt{min-width:0;flex:1 1 auto}
+/* Ajustes y salidas: centrados si caben; si no, se deslizan (nunca quedan cortados arriba) */
+#salidas,#ajustes{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.92);display:none;z-index:10;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;padding:0 14px;padding:0 max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))}
+#salidas.open,#ajustes.open{display:flex}
+.dp{width:760px;max-width:100%;margin:auto;box-sizing:border-box;padding:12px 0;padding:max(12px,env(safe-area-inset-top)) 0 max(12px,env(safe-area-inset-bottom))}
+#salidas .dp{width:600px}
+.sot{font-size:14px;color:#a1a1a6;margin-bottom:8px}
+#sol{max-height:262px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.so{height:52px;display:flex;align-items:center;background:#2c2c2e;border-radius:12px;padding:0 14px;margin-bottom:6px;cursor:pointer;font-size:16px}
+.so.on{background:#0F6E56}
+.so.dn{background:#48484a}
+.so svg{width:26px;height:26px;margin-right:12px;flex:0 0 auto}
+.sok{font-size:13px;color:#bfe3d6;margin-left:10px;white-space:nowrap}
+@media (max-height:340px){#sol{max-height:200px}}
+.fn{font-size:16px;font-weight:600;margin-top:2px}
+.fk{font-size:13px;color:#a1a1a6;margin-top:2px}
+.tgs{display:flex;flex-wrap:wrap;margin:8px -4px 0}
+.tg{width:40px;height:40px;border-radius:20px;margin:4px;box-sizing:border-box;cursor:pointer}
+.tg.sel{box-shadow:0 0 0 3px #1c1c1e,0 0 0 5px #f2f2f7}
+.tg.off{opacity:.3}
+.tg.dn{-webkit-transform:scale(.88);transform:scale(.88)}
+.tg0{border:2px solid #636366;color:#a1a1a6;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center}
+.mz{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column}
+.mtop{display:flex;align-items:center;flex:0 0 auto}
+.mart{width:64px;height:64px;flex:0 0 64px;border-radius:8px;background-color:#2c2c2e;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;color:#636366}
+.mart svg{width:30px;height:30px}
+.mtx{min-width:0;margin-left:10px;flex:1 1 auto}
+.mtt{font-size:16px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-wrap:break-word}
+.mta{font-size:13px;color:#a1a1a6;margin-top:2px}
+.msl{position:relative;flex:0 0 40px;height:40px;border-radius:10px;background:#2c2c2e;overflow:hidden;margin-top:8px;cursor:pointer}
+.msf{position:absolute;left:0;top:0;bottom:0;width:0;background:#0F6E56}
+.mtm{position:relative;display:flex;justify-content:space-between;align-items:center;height:100%;padding:0 10px;font-size:14px;font-variant-numeric:tabular-nums;pointer-events:none}
+.mbt{display:flex;margin-top:8px;flex:1 1 52px;max-height:52px;min-height:30px}
+.mt{flex:1 1 0%;border-radius:12px;background:#2c2c2e;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-right:8px}
+.mt:last-child{margin-right:0}
+.mt.dn{background:#48484a}
+.mt svg{width:28px;height:28px}
+#toast{position:fixed;left:50%;bottom:18px;bottom:max(18px,calc(env(safe-area-inset-bottom) + 10px));-webkit-transform:translateX(-50%);transform:translateX(-50%);max-width:88%;background:#f2f2f7;color:#1c1c1e;font-size:16px;font-weight:600;line-height:1.3;text-align:center;padding:10px 18px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.65);opacity:0;-webkit-transition:opacity .2s;transition:opacity .2s;pointer-events:none;z-index:30}
+#fid{position:fixed;left:50%;bottom:10px;bottom:max(10px,env(safe-area-inset-bottom));-webkit-transform:translateX(-50%);transform:translateX(-50%);display:none;align-items:center;height:52px;padding:0 24px 0 18px;border-radius:26px;background:#0F6E56;color:#fff;font-size:18px;font-weight:600;white-space:nowrap;box-shadow:0 6px 24px rgba(0,0,0,.7);cursor:pointer;z-index:8}
+#fid.on{display:flex}
+/* Con el botón de Face ID a la vista, el panel le deja su franja abajo en vez de quedar tapado */
+#fid.on~#app{padding-bottom:70px;padding-bottom:calc(max(10px,env(safe-area-inset-bottom)) + 60px)}
+#fid.on~#toast{bottom:80px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 70px)}
+#fid.es{opacity:.55}
+#fid.gr{background:#3a3a3c}
+#fid svg{width:30px;height:30px;margin-right:12px;flex:0 0 auto}
+/* Ajustes: título y «Cerrar» siempre arriba; en horizontal, dos columnas para que todo quepa sin deslizar */
+.dh{display:flex;align-items:center;margin-bottom:12px}
+.dt{flex:1 1 auto;font-size:20px;font-weight:600}
+.dh .db{background:#3a3a3c;padding:0 22px;margin:0}
+.dcs{display:flex;align-items:flex-start}
+.dc{flex:1 1 0%;min-width:0}
+.dc+.dc{margin-left:28px}
+@media (max-width:560px){.dcs{display:block}.dc+.dc{margin-left:0}}
+.dr{display:flex;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.dr span{font-size:14px;color:#a1a1a6;width:100%;margin-bottom:6px}
+.db{height:44px;padding:0 16px;border-radius:11px;background:#2c2c2e;color:#f2f2f7;font-size:15px;display:flex;align-items:center;margin:0 6px 6px 0;cursor:pointer}
+.db.on{background:#0F6E56}
+a.db{text-decoration:none;color:#f2f2f7}
+/* Pantallas de preparación (aviso de cifrado, emparejar): sirven también en vertical, por eso van sobre «Pon el iPhone horizontal» */
+#cif{position:fixed;top:0;left:0;right:0;bottom:0;background:#000;display:none;z-index:22;padding:24px 36px;padding:max(24px,env(safe-area-inset-top)) max(36px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(36px,env(safe-area-inset-left));box-sizing:border-box;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#cif>:first-child{margin-top:auto}
+#cif>:last-child{margin-bottom:auto}
+#cif.on{display:flex}
+#par{position:fixed;top:0;left:0;right:0;bottom:0;background:#000;display:none;z-index:21;padding:16px;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));box-sizing:border-box}
+#par.on{display:flex}
+.pi{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;padding-right:18px;min-width:0}
+.pt{font-size:24px;font-weight:600}
+.ps{font-size:15px;color:#a1a1a6;margin-top:6px;line-height:1.35}
+.pc{display:flex;margin-top:16px}
+.pc span{width:40px;height:52px;border-radius:10px;background:#1c1c1e;margin-right:8px;font-size:30px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.pm{font-size:15px;color:#F09595;margin-top:12px;min-height:20px;line-height:1.3}
+.pk{flex:0 0 300px;width:300px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));grid-gap:8px}
+.pb{background:#2c2c2e;border-radius:14px;font-size:28px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.pb.dn{background:#48484a}
+#rot{position:fixed;top:0;left:0;right:0;bottom:0;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;font-size:20px;text-align:center;padding:24px;padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));box-sizing:border-box;z-index:20}
+@media (orientation:portrait){
+#rot{display:flex}
+/* Emparejar en vertical: el texto arriba y el teclado abajo */
+#par{flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.pi{flex:0 0 auto;padding:0 0 16px;margin-top:auto}
+.pk{flex:0 0 auto;width:100%;max-width:340px;height:288px;margin:0 auto auto}
+}
+#ini{position:fixed;top:0;left:0;right:0;bottom:0;background:#000;display:none;z-index:25;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#ini.on{display:block}
+#ini .iw{max-width:560px;margin:0 auto;padding:28px 22px 40px;padding:max(28px,calc(env(safe-area-inset-top) + 12px)) max(22px,env(safe-area-inset-right)) max(40px,calc(env(safe-area-inset-bottom) + 20px)) max(22px,env(safe-area-inset-left));box-sizing:border-box}
+/* «Último paso» con el iPhone horizontal en Safari (poca altura): el título a la izquierda y los pasos a la derecha */
+@media (orientation:landscape) and (max-height:500px){#ini .iw{max-width:none;display:flex;align-items:flex-start;padding-top:18px}#ini .ic1{flex:0 0 38%;margin-right:28px}#ini .ic2{flex:1 1 0%;min-width:0}#ini .pt{font-size:21px}#ini .ip{margin-top:0;margin-bottom:12px;font-size:16px}}
+.ip{display:flex;align-items:flex-start;margin-top:16px;font-size:17px;line-height:1.4;color:#f2f2f7}
+.ip b{flex:0 0 30px;width:30px;height:30px;border-radius:15px;background:#0F6E56;display:flex;align-items:center;justify-content:center;margin:0 12px 0 0;font-size:15px}
+.ip i{font-style:normal;font-weight:600}
+@media (max-height:340px){.chg{width:64px;height:64px}.chg .ch{width:50px;height:50px}.ai{width:38px;height:38px;flex-basis:38px}.mart{width:52px;height:52px;flex-basis:52px}.msl{flex-basis:34px;height:34px}.tg{width:34px;height:34px;border-radius:17px}.k svg{width:26px;height:26px;margin-bottom:4px}}
+/* iPhone angosto (SE, 6, 7, 8, mini): pestañas más apretadas para que quepa el estado de Claude */
+@media (max-width:720px){#tabs{margin:0 6px 0 4px}.tb{padding:0 8px;font-size:14px;margin-left:2px}#tapp{max-width:84px!important}}
+</style>
+</head>
+<body>
+<div id="fid"></div>
+<div id="app" class="s-sl">
+<div class="band">
+<div id="who">
+<div class="chw"><div class="ch"></div><img class="clw" id="clwb" alt=""></div>
+<div style="min-width:0;margin-left:6px"><div id="st" class="one" style="font-size:16px;font-weight:600;color:#888780">Conectando…</div><div id="sd" class="one" style="font-size:13px;color:#a1a1a6">con el Mac</div></div>
+</div>
+<div id="tabs"><div class="tb on" data-t="app"><span id="tapp" class="one" style="display:block;max-width:96px">App</span></div><div class="tb" data-t="dock">Dock</div><div class="tb" data-t="at">Atajos</div><div class="tb" data-t="sys">Sistema</div><div class="tb" data-t="mac">Mac</div><div class="tb" data-t="cl">Claude<span id="dot" style="position:absolute;top:6px;right:5px;width:8px;height:8px;border-radius:4px;background:#EF9F27;display:none"></span></div></div>
+<div style="flex:0 0 auto;text-align:right;line-height:1.25"><div id="clk" style="font-size:17px;font-weight:600">--:--</div><div id="ses" style="font-size:13px;color:#a1a1a6"></div></div>
+</div>
+<div id="aviso"></div>
+<div id="pg"></div>
+</div>
+<div id="toast"></div>
+<div id="ajustes"><div class="dp">
+<div class="dh"><div class="dt">Ajustes</div><div class="db" id="cerrar">Cerrar</div></div>
+<div class="dcs"><div class="dc">
+<div class="dr"><span>Botones por pantalla</span><div class="db" data-r="3">12</div><div class="db" data-r="2">8</div></div>
+<div class="dr"><span>Animación de Claude</span><div class="db" data-a="1">Clawd</div><div class="db" data-a="0">Chispa</div></div>
+<div class="dr"><span>Pantalla del iPhone encendida mientras usas el Mac<b id="dinfo" style="display:block;font-weight:400;font-size:12px;color:#8e8e93;margin-top:2px"></b></span><div class="db" data-p="1">Sí</div><div class="db" data-p="0">No</div></div>
+</div><div class="dc">
+<div class="dr" id="frow"><span>Desbloquear el Mac con Face ID<b id="finfo" style="display:block;font-weight:400;font-size:12px;color:#8e8e93;margin-top:2px"></b></span><div class="db" id="factivar">Activar</div></div>
+<div class="dr" style="margin-bottom:0"><span id="ainfo">Conectado al Mac</span><div class="db" id="recargar">Recargar</div><div class="db" id="olvidar">Olvidar este iPhone</div><a class="db" id="cifrar" href="/cifrado" target="_blank" style="display:none">Cifrar la conexión</a></div>
+</div></div>
+</div></div>
+<div id="salidas"><div class="dp">
+<div class="sot">Salida de sonido del Mac</div>
+<div id="sol" class="scr"></div>
+<div class="dr" style="justify-content:flex-end;margin:10px 0 0"><div class="db" id="salc" style="background:#3a3a3c;padding:0 22px;margin-right:0">Cerrar</div></div>
+</div></div>
+<div id="par">
+<div class="pi">
+<div class="pt">Emparejar con el Mac</div>
+<div class="ps">Escribe el código de 6 cifras que muestra el Mac en la ventana «Emparejar un iPhone». Si no la ves, en el Mac abre Escudero desde Spotlight y toca «Emparejar un iPhone…».</div>
+<div class="ps" id="phint" style="display:none;color:#FAC775">Antes de emparejar, agrega esta página a la pantalla de inicio (Compartir › Agregar a inicio) y empareja desde ese ícono.</div>
+<div class="pc" id="pcod"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<div class="pm" id="pmsg"></div>
+</div>
+<div class="pk" id="pkeys"><div class="pb" data-d="1">1</div><div class="pb" data-d="2">2</div><div class="pb" data-d="3">3</div><div class="pb" data-d="4">4</div><div class="pb" data-d="5">5</div><div class="pb" data-d="6">6</div><div class="pb" data-d="7">7</div><div class="pb" data-d="8">8</div><div class="pb" data-d="9">9</div><div class="pb" data-d="x" style="font-size:22px">Borrar</div><div class="pb" data-d="0">0</div><div></div></div>
+</div>
+<div id="cif">
+<div class="pt">Escudero ahora usa la conexión cifrada</div>
+<div class="ps">Este ícono ya no sirve: abre el ícono nuevo de Escudero. Si aún no lo tienes, abre el panel cifrado y agrégalo a la pantalla de inicio (Compartir › Agregar a inicio). Después puedes borrar este ícono.</div>
+<div class="dr" style="margin-top:18px"><a class="db" id="cifir" href="/cifrado" target="_blank" style="background:#0F6E56">Abrir el panel cifrado</a><a class="db" href="/cifrado" target="_blank">¿Otro iPhone? Instalar el certificado</a></div>
+</div>
+<div id="ini" class="scr"><div class="iw">
+<div class="ic1">
+<div class="pt">Último paso: deja Escudero en tu pantalla de inicio</div>
+<div class="ps">Así se abre como una app, a pantalla completa, y se empareja solo con el Mac.</div>
+</div>
+<div class="ic2">
+<div class="ip"><b>1</b><span>Toca el botón <i>Compartir</i> de Safari (el cuadrado con una flecha hacia arriba). En iOS 26, si no lo ves, está dentro del botón <i>···</i>.</span></div>
+<div class="ip"><b>2</b><span>Elige <i>Agregar a inicio</i> (en iOS 26, primero toca <i>Ver más</i>) y toca <i>Agregar</i>.</span></div>
+<div class="ip"><b>3</b><span>Abre Escudero desde ese ícono nuevo y pon el iPhone horizontal. Deja abierta en el Mac la ventana «Emparejar un iPhone» hasta que diga «Listo».</span></div>
+<div class="ps" style="margin-top:18px">¿Ya tenías Escudero en la pantalla de inicio? Ábrelo y escribe el código que muestra el Mac.</div>
+<div class="dr" style="margin-top:22px"><div class="db" id="iniaqui" style="background:#3a3a3c">Prefiero usarlo aquí en Safari</div></div>
+</div>
+</div></div>
+<div id="rot"><div>Pon el iPhone horizontal</div><div style="font-size:15px;color:#a1a1a6;margin-top:8px">Si no gira, quita el bloqueo de rotación en el Centro de control.</div></div>
+<script>
+(function(){
+var I={
+rec:'<circle cx="12" cy="12" r="7" fill="#E24B4A" stroke="none"/>',
+play:'<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',
+pause:'<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3"/>',
+stop:'<rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor" stroke="none"/>',
+start:'<path d="M6 5.5v13"/><path d="M18 5.5v13L8.5 12z" fill="currentColor" stroke="none"/>',
+prev:'<path d="M5 6v12"/><path d="M13 6.5v11L6.5 12zM20 6.5v11L13.5 12z" fill="currentColor" stroke="none"/>',
+next:'<path d="M19 6v12"/><path d="M11 6.5v11l6.5-5.5zM4 6.5v11l6.5-5.5z" fill="currentColor" stroke="none"/>',
+cycle:'<path d="M4 11V9a3 3 0 0 1 3-3h12"/><path d="M16 3l3 3-3 3"/><path d="M20 13v2a3 3 0 0 1-3 3H5"/><path d="M8 21l-3-3 3-3"/>',
+metro:'<path d="M9.5 3h5l4 18h-13z"/><path d="M12 16l4.5-9"/>',
+mixer:'<path d="M6 4v16M12 4v16M18 4v16"/><path d="M4 15h4M10 8h4M16 12h4" stroke-width="3"/>',
+undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+redo:'<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+save:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4"/><circle cx="12" cy="15" r="2"/>',
+grid:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/>',
+books:'<path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="M15.5 5.5l3.5-1 3 14.5-3.5 1z"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+msgplus:'<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M12 8v5M9.5 10.5h5"/>',
+plan:'<path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17"/><path d="M11 6h9M11 12h9M11 18h9"/>',
+shot:'<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>',
+paste:'<rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 11h6M9 15h4"/>',
+copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+search:'<circle cx="10.5" cy="10.5" r="6"/><path d="M20 20l-5-5"/>',
+sidebar:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+folderplus:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13h6"/>',
+term:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/>',
+settings:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+eyeoff:'<path d="M3 3l18 18"/><path d="M10.6 6A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.7 3.5M6.4 7.6C4 9.4 2.5 12 2.5 12S6 18.5 12 18.5a8.7 8.7 0 0 0 4.2-1.1"/>',
+down:'<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
+desk:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+win:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h.01M8.5 7h.01"/>',
+left:'<path d="M15 5l-7 7 7 7"/>',
+right:'<path d="M9 5l7 7-7 7"/>',
+up:'<path d="M12 19V5M6 11l6-6 6 6"/>',
+vol:'<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+voldown:'<path d="M5 9.5h3.5L13 5.5v13l-4.5-4H5z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5"/>',
+mute:'<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+sundown:'<circle cx="12" cy="12" r="3.5"/><path d="M12 5v1.2M12 17.8V19M5 12h1.2M17.8 12H19M7 7l.8.8M16.2 16.2l.8.8M7 17l.8-.8M16.2 7.8L17 7"/>',
+sunup:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+kbdown:'<rect x="3" y="12" width="18" height="9" rx="2"/><path d="M7 15.5h.01M10 15.5h.01M14 15.5h.01M17 15.5h.01M8.5 18h7M12 6.5V8M8.6 7.4l.7.8M15.4 7.4l-.7.8"/>',
+kbup:'<rect x="3" y="12" width="18" height="9" rx="2"/><path d="M7 15.5h.01M10 15.5h.01M14 15.5h.01M17 15.5h.01M8.5 18h7M12 2.5V6M6.8 4.2l1.6 2M17.2 4.2l-1.6 2M3.5 8.2l2 .8M20.5 8.2l-2 .8"/>',
+moon:'<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/>',
+lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>',
+faceid:'<path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M9 9v1.5M15 9v1.5M12 9v4h-1M9 16c1.8 1.4 4.2 1.4 6 0"/>',
+cmd:'<path d="M9 9V6.5A2.5 2.5 0 1 0 6.5 9H17.5A2.5 2.5 0 1 0 15 6.5V17.5A2.5 2.5 0 1 0 17.5 15H6.5A2.5 2.5 0 1 0 9 17.5Z"/>',
+reopen:'<path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M19 4v4h-4"/>',
+reload:'<path d="M20 11a8 8 0 0 0-14.6-4.4L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.6 4.4L20 16"/><path d="M20 20v-4h-4"/>',
+bookmark:'<path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4.5L6 21V4.5a1 1 0 0 1 1-1z"/>',
+history:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+addr:'<rect x="2.5" y="7" width="19" height="10" rx="5"/><path d="M7 12h7"/>',
+music:'<path d="M9 18V6l11-2.5V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+apps:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+full:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+close:'<path d="M6 6l12 12M18 6L6 18"/>',
+selall:'<rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 3"/>',
+tab:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 9v6M9 12h6"/>',
+atajo:'<path d="M13.5 3L5.5 13.5h6L10.5 21l8-10.5h-6z" fill="currentColor" stroke="none"/>',
+mac:'<rect x="5" y="5.5" width="14" height="9.5" rx="1.5"/><path d="M2.5 18.5h19"/>',
+audifonos:'<path d="M4.5 15.5V12a7.5 7.5 0 0 1 15 0v3.5"/><rect x="3.5" y="14" width="4.5" height="6.5" rx="1.5"/><rect x="16" y="14" width="4.5" height="6.5" rx="1.5"/>',
+bt:'<path d="M7 7.5l10 9-5 4.5V3l5 4.5-10 9"/>',
+airplay:'<path d="M6 17H4.5a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4.5 4h15A1.5 1.5 0 0 1 21 5.5v10a1.5 1.5 0 0 1-1.5 1.5H18"/><path d="M12 14.5l5 6H7z" fill="currentColor" stroke="none"/>',
+compose:'<path d="M11 4.5H6a2 2 0 0 0-2 2v11.5a2 2 0 0 0 2 2h11.5a2 2 0 0 0 2-2V13"/><path d="M17.5 3.5l3 3-8.5 8.5H9v-3z"/>',
+reply:'<path d="M9.5 7L4 12l5.5 5"/><path d="M4 12h9.5a6.5 6.5 0 0 1 6.5 6.5v.5"/>',
+replyall:'<path d="M8 7l-5 5 5 5"/><path d="M12.5 7l-5 5 5 5"/><path d="M7.5 12h6a6.5 6.5 0 0 1 6.5 6.5v.5"/>',
+forward:'<path d="M14.5 7L20 12l-5.5 5"/><path d="M20 12h-9.5A6.5 6.5 0 0 0 4 18.5v.5"/>',
+archive:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/>',
+unread:'<rect x="3" y="7" width="15" height="12" rx="2"/><path d="M3.5 8.5l7 5 7-5"/><circle cx="19" cy="6" r="3" fill="#0A84FF" stroke="none"/>',
+trash:'<path d="M4 7h16M10 7V4.5h4V7M6 7l1 13h10l1-13M10 11v5.5M14 11v5.5"/>',
+inbox:'<path d="M3 13.5L6 5h12l3 8.5V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/>',
+send:'<path d="M21 3L10.5 13.5"/><path d="M21 3l-6.5 18-4-7.5-7.5-4z"/>',
+clip:'<path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1L13 4.3a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7"/>',
+junk:'<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
+check:'<circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l2.7 2.7L16.5 9.5"/>',
+title:'<path d="M5 6h14M12 6v13" stroke-width="2.6"/>',
+heading:'<path d="M4.5 6v12M13 6v12M4.5 12H13"/><path d="M16.5 9L19 7.5V18"/>',
+heading2:'<path d="M4.5 6v12M13 6v12M4.5 12H13"/><path d="M16 9.5a2.2 2.2 0 1 1 3.8 1.5L16 18h4.5"/>',
+bullets:'<circle cx="5" cy="7" r="1.4" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="5" cy="17" r="1.4" fill="currentColor" stroke="none"/><path d="M9.5 7H20M9.5 12H20M9.5 17H20"/>',
+body:'<path d="M4 6.5h16M4 11h16M4 15.5h16M4 20h10"/>',
+numbered:'<path d="M3.5 5.5L5 4.5v5"/><path d="M3.5 14.5a1.5 1.5 0 1 1 2.6 1L3.5 19h3"/><path d="M10 7h10M10 17h10"/>',
+flag:'<path d="M5.5 21V4"/><path d="M5.5 4.5H17l-2.2 4.2L17 13H5.5"/>',
+listplus:'<path d="M4 6h11M4 11h11M4 16h7"/><path d="M18 13v7M14.5 16.5h7"/>',
+bat:'<rect x="2.5" y="7" width="17" height="10" rx="2.5"/><path d="M22 10.5v3"/>',
+cpu:'<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".5"/><path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3"/>',
+mem:'<rect x="3" y="6.5" width="18" height="9" rx="1.5"/><path d="M7 9.5v3M11 9.5v3M15 9.5v3M6 15.5v3M10 15.5v3M14 15.5v3M18 15.5v3"/>',
+red:'<path d="M8 19.5V5M4.5 8.5L8 5l3.5 3.5"/><path d="M16 4.5V19M12.5 15.5L16 19l3.5-3.5"/>',
+disco:'<rect x="3" y="13" width="18" height="7" rx="2"/><path d="M5 13l2.5-8h9L19 13M17 16.5h.01"/>',
+temp:'<path d="M10 13.6V5a2 2 0 0 1 4 0v8.6a4 4 0 1 1-4 0z"/><path d="M12 9.5v6.5"/>',
+photo:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="M3.5 17.5l5-4.5 3.5 3 3-2.5 5.5 4.5"/>',
+emoji:'<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="2.6"/>',
+bellx:'<path d="M6 17v-6a6 6 0 0 1 12 0v6l1.5 1.5h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/><path d="M3.5 3.5l17 17"/>',
+pin:'<path d="M9 3.5h6M10 3.5v6.5l-3.5 4h11L14 10V3.5"/><path d="M12 14v7"/>',
+chatsearch:'<path d="M4 5h16v11H10l-5 4v-4H4z"/><circle cx="11.5" cy="10" r="2.6"/><path d="M13.5 12l2 2"/>',
+rotl:'<rect x="10" y="10" width="10" height="10" rx="1.5"/><path d="M13 4h-2a7 7 0 0 0-7 7"/><path d="M1.5 8.5L4 11l2.5-2.5"/>',
+rotr:'<rect x="4" y="10" width="10" height="10" rx="1.5"/><path d="M11 4h2a7 7 0 0 1 7 7"/><path d="M17.5 8.5L20 11l2.5-2.5"/>',
+pen:'<path d="M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M14 6.5l3 3"/>',
+marker:'<path d="M9 16l-2.5-2.5L15 5a1.8 1.8 0 0 1 2.5 0L19 6.5a1.8 1.8 0 0 1 0 2.5z"/><path d="M6.5 13.5L4 18h4.5L9 16"/><path d="M12.5 20.5H20" stroke="#FFD60A"/>',
+crop:'<path d="M6 2.5V18h15.5"/><path d="M2.5 6H18v15.5"/>',
+fit:'<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7.5 12h9M7.5 12L10 9.5M7.5 12l2.5 2.5M16.5 12L14 9.5M16.5 12L14 14.5"/>',
+gopage:'<path d="M8 3.5h6.5L19 8v12.5H8z"/><path d="M14.5 3.5V8H19"/><path d="M3 14h8M8.5 11.5L11 14l-2.5 2.5"/>',
+bold:'<path d="M7 4.5h6a3.5 3.5 0 0 1 0 7H7zM7 11.5h7a4 4 0 0 1 0 8H7z" stroke-width="2.4"/>',
+italic:'<path d="M10 4.5h8M6 19.5h8M15 4.5l-6 15" stroke-width="2.2"/>',
+underline:'<path d="M7 4v7a5 5 0 0 0 10 0V4"/><path d="M5 20.5h14"/>',
+track:'<path d="M4 5.5h10M4 10h7M4 14.5h4"/><path d="M11 20.5l.8-3.5L19 9.8a1.8 1.8 0 0 1 2.6 2.6l-7.2 7.3z"/>',
+comment:'<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12.5h5"/>',
+alignc:'<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>',
+spell:'<path d="M3.5 17l3.8-10 3.8 10M5 13.5h4.6"/><path d="M13 14l2.5 2.5L21 10.5"/>',
+present:'<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8.5 20.5h7"/><path d="M10.5 7.5v5L14.5 10z" fill="currentColor" stroke="none"/>',
+blackout:'<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8.5 20.5h7"/><path d="M3.5 3l17 14"/>',
+laser:'<circle cx="12" cy="12" r="3" fill="#E24B4A" stroke="none"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+presenter:'<rect x="3" y="3.5" width="18" height="10" rx="1.5"/><path d="M5 17h14M5 20.5h9"/>',
+mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>',
+cam:'<rect x="2.5" y="6.5" width="13" height="11" rx="2"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/>',
+hand:'<path d="M8 12.5V6a1.5 1.5 0 0 1 3 0v5.5"/><path d="M11 11V4.5a1.5 1.5 0 0 1 3 0V11"/><path d="M14 11V6a1.5 1.5 0 0 1 3 0v7.5c0 4-2.7 7-6.5 7-2.4 0-4-1.1-5.3-3L3.5 14.8a1.6 1.6 0 0 1 2.6-1.8L8 15.2v-2.7"/>',
+share:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 13.5v-6M9 10.5l3-3 3 3"/><path d="M8.5 21h7"/>',
+hangup:'<rect x="1" y="6" width="22" height="12" rx="6" fill="#E24B4A" stroke="none"/><path d="M4.5 12.5C8.4 8.1 15.6 8.1 19.5 12.5l-1.7 2.2-2.9-1.1v-2.3c-1.9-.6-3.9-.6-5.8 0v2.3l-2.9 1.1z" fill="#fff" stroke="#fff" stroke-width="1"/>',
+answer:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" stroke="#30D158"/>',
+decline:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" stroke="#E24B4A"/>',
+personplus:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/>',
+chat:'<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="2.8"/>',
+people:'<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5a6 6 0 0 1 12 0"/><path d="M15.5 4.8a3.2 3.2 0 0 1 0 6.4M17.5 13.6a6 6 0 0 1 3.5 5.9"/>',
+file:'<path d="M6 3h8l4.5 4.5V21H6z"/><path d="M14 3v4.5h4.5"/><path d="M9 12.5h6M9 16h6"/>',
+format:'<path d="M8 4.5H6.5A1.5 1.5 0 0 0 5 6v4l-1.5 2L5 14v4a1.5 1.5 0 0 0 1.5 1.5H8M16 4.5h1.5A1.5 1.5 0 0 1 19 6v4l1.5 2-1.5 2v4a1.5 1.5 0 0 1-1.5 1.5H16"/><path d="M9.5 9h5M9.5 12h3.5M9.5 15h5"/>',
+branch:'<circle cx="6.5" cy="5.5" r="2"/><circle cx="6.5" cy="18.5" r="2"/><circle cx="17.5" cy="8" r="2"/><path d="M6.5 7.5v9M17.5 10c0 4-4 4.5-9 7"/>',
+arrowdown:'<path d="M12 5v14M6 13l6 6 6-6"/>',
+dot:'<circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/>'
+};
+/* Pestaña Mac: cada botón de ventana dibuja la pantalla con el lugar donde queda la ventana */
+function zona(x,y,w,h){return '<rect x="2.5" y="4.5" width="19" height="15" rx="2" stroke-width="1.6"/><rect x="'+(4.5+x*15)+'" y="'+(6.5+y*11)+'" width="'+(w*15)+'" height="'+(h*11)+'" rx="1" fill="currentColor" stroke="none"/>';}
+I.v_izquierda=zona(0,0,.5,1);I.v_derecha=zona(.5,0,.5,1);I.v_llenar=zona(0,0,1,1);I.v_centrar=zona(.2,.18,.6,.64);
+I.v_arriba_izq=zona(0,0,.5,.5);I.v_arriba_der=zona(.5,0,.5,.5);I.v_abajo_izq=zona(0,.5,.5,.5);I.v_abajo_der=zona(.5,.5,.5,.5);
+I.v_pantalla='<rect x="1.5" y="5" width="9.5" height="7.5" rx="1.3" stroke-width="1.6"/><rect x="13" y="5" width="9.5" height="7.5" rx="1.3" stroke-width="1.6"/><rect x="15" y="7" width="5.5" height="3.5" rx=".6" fill="currentColor" stroke="none"/><path d="M5 18h13M15.5 15.5L18 18l-2.5 2.5" stroke-width="1.6"/>';
+I.v_minimizar='<rect x="2.5" y="4.5" width="19" height="15" rx="2" stroke-width="1.6"/><path d="M12 8v5.5M9.3 11l2.7 2.7 2.7-2.7"/><path d="M8 16.8h8" stroke-width="2.2"/>';
+I.v_completa=I.full;I.v_deshacer=I.undo;
+var VEN=[["izquierda","Mitad izq."],["llenar","Llenar"],["derecha","Mitad der."],["pantalla","Otra pantalla"],["arriba_izq","Arriba izq."],["centrar","Centrar"],["arriba_der","Arriba der."],["minimizar","Minimizar"],["abajo_izq","Abajo izq."],["completa","Pantalla completa"],["abajo_der","Abajo der."],["deshacer","Deshacer"]];
+var DIAS=["dom","lun","mar","mié","jue","vie","sáb"];
+/* Dibujo de cada tipo de salida de sonido (el «tipo» que manda el Mac) */
+var SALI={mac:"mac",audifonos:"audifonos",bluetooth:"bt",airplay:"airplay",pantalla:"desk",otra:"vol"};
+/* Cada atajo con su color, siempre el mismo (sale de su identificador) */
+var ATC=["#E8574A","#F08A24","#C99A06","#2FAE55","#1F9FB3","#2F7CF6","#5E5CE6","#A653D9","#E0466A"];
+function colorAtajo(id){var h=0;for(var i=0;i<id.length;i++){h=(h*31+id.charCodeAt(i))%99991;}return ATC[h%ATC.length];}
+/* Trabajando usa el naranjo de la app de Claude (#D97757, el de su chispa); te necesita sigue en ámbar. */
+var ST={wk:["Trabajando","#D97757"],as:["Te necesita","#EF9F27"],ha:["Listo","#5DCAA5"],sl:["Durmiendo","#888780"]};
+var EST={te_necesita:["te necesita","#EF9F27"],trabajando:["trabajando","#D97757"],libre:["libre","#888780"]};
+/* Clawd: qué animación va con cada tipo de actividad (el «tipo» que manda el Mac) */
+var CLW={pensar:"clawd-thinking",responder:"clawd-typing",comando:"clawd-typing",leer:"clawd-idle-reading",editar:"clawd-building",buscar:"clawd-debugger",navegar:"clawd-debugger",agentes:"clawd-conducting",ordenar:"clawd-sweeping",entregar:"clawd-carrying"},GIF={},GIFP={};
+/* Colores del Finder: el índice es el «label index» (1 naranja, 2 rojo…); TAGO es el orden en pantalla. */
+var TAGC=["","#FF9F0A","#FF453A","#FFD60A","#0A84FF","#BF5AF2","#30D158","#98989D"],TAGO=[2,1,3,6,4,5,7,0];
+var QUE={"com.apple.Safari":"tus pestañas","com.google.Chrome":"tus pestañas","com.brave.Browser":"tus pestañas","com.apple.finder":"lo que seleccionas en el Finder","com.apple.Music":"la canción que suena"};
+var TK="botonera.llave",NF="botonera.filas",CK="botonera.chispa",AK="botonera.clawd";
+var llave="";try{llave=localStorage.getItem(TK)||"";}catch(e){}
+var C={t:"app",r:3,v:0,i:"",e:null,skew:0,fallos:0,drag:false,vol:0,mpos:0,gen:0,ok:false,cod:"",ctxId:"",tabAct:0,pend:false,marca:""};
+try{var rr=+localStorage.getItem(NF);if(rr==2||rr==3){C.r=rr;}}catch(e){}
+C.clawdOn=true;try{C.clawdOn=localStorage.getItem(AK)!="0";}catch(e){}
+var ICO={},ICOP={},POR={clave:"",uri:"",pend:""};
+var tt=null,lastTouch=0,volT=0;
+function $(i){return document.getElementById(i);}
+var app=$("app"),pg=$("pg");
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
+function svg(n,st){return '<svg viewBox="0 0 24 24" aria-hidden="true"'+(st?' style="'+st+'"':'')+'>'+(I[n]||I.dot)+'</svg>';}
+function key(ic,lb,id){return '<div class="k" data-l="'+esc(lb)+'" data-id="'+esc(id)+'">'+svg(ic)+'<div>'+esc(lb)+'</div></div>';}
+function grid(r,h,c){return '<div class="grid" style="grid-template-rows:repeat('+r+',minmax(0,1fr))'+(c?';grid-template-columns:repeat('+c+',minmax(0,1fr))':'')+'">'+h+'</div>';}
+function toast(t,ms,mal){var e=$("toast");t=String(t);e.textContent=t;e.style.background=mal?"#B3261E":"#f2f2f7";e.style.color=mal?"#fff":"#1c1c1e";e.style.opacity="1";clearTimeout(tt);tt=setTimeout(function(){e.style.opacity="0";},ms||Math.max(1100,Math.min(4500,t.length*50)));}
+function hace(ms){var s=Math.max(0,(Date.now()+C.skew-ms)/1000);if(s<60){return "recién";}var m=Math.round(s/60);if(m<60){return m+" min";}var h=Math.round(m/60);if(h<48){return h+" h";}return Math.round(h/24)+" d";}
+function cuando(ms){var t=hace(ms);return t=="recién"?t:"hace "+t;}
+function dia(ms){var d=new Date(ms);d.setHours(0,0,0,0);return d.getTime();}
+function desdeCuando(ms){var n=Math.round((dia(Date.now()+C.skew)-dia(ms))/86400000);if(n<=0){var d=new Date(ms);return "las "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);}if(n==1){return "ayer";}return "hace "+n+" días";}
+function vieja(c){var ss=c.sesiones||[];for(var i=0;i<ss.length;i++){if(!ss[i].reciente){return ss[i];}}return null;}
+function detalle(c){var ss=c.sesiones||[],s=ss[0];if(c.estado=="as"&&s){return s.nombre+" · "+(s.actividad||"espera tu respuesta");}if(c.estado=="wk"&&s){return s.actividad?s.actividad+" · "+s.nombre:s.nombre;}if(c.estado=="ha"&&s){return s.nombre+" · terminó "+cuando(s.desde);}if(s){return "sin actividad "+cuando(s.desde);}return "sin sesiones abiertas";}
+function resumen(c){var n=c.cuentas||{},p=[];if(n.te_necesita){p.push(n.te_necesita+(n.te_necesita>1?" te necesitan":" te necesita"));}if(n.trabajando){p.push(n.trabajando+" trabajando");}if(n.libre){p.push(n.libre+(n.libre>1?" libres":" libre"));}if(c.viejas){var v=vieja(c);p.push(c.viejas+" sin usar"+(v?" desde "+desdeCuando(v.desde):""));}return p.join(" · ");}
+function mmss(s){s=Math.max(0,Math.floor(s||0));var m=Math.floor(s/60),r=s%60;return m+":"+(r<10?"0":"")+r;}
+function tamano(b){if(b==null){return "";}if(b<1000){return Math.round(b)+" bytes";}var u=["KB","MB","GB","TB"],i=-1;do{b/=1000;i++;}while(b>=1000&&i<3);return String(b<10?b.toFixed(1):Math.round(b)).replace(".",",")+" "+u[i];}
+
+/* Imágenes que manda el Mac: la chispa de Claude, el ícono de cada app y la portada de la canción */
+function chispa(u){var s=$("chs");if(!s){s=document.createElement("style");s.id="chs";document.getElementsByTagName("head")[0].appendChild(s);}s.textContent='.ch{-webkit-mask-image:url("'+u+'")}';}
+function pedirChispa(){var c="";try{c=localStorage.getItem(CK)||"";}catch(e){}if(c){chispa(c);}pedir("GET","/api/chispa",null,function(st,j){if(st==200&&j&&j.png){var u="data:image/png;base64,"+j.png;if(u!=c){chispa(u);try{localStorage.setItem(CK,u);}catch(e){}}}},8000);}
+function pedirIcono(id){if(!id||ICO[id]||ICOP[id]){return;}ICOP[id]=1;pedir("GET","/api/icono?app="+encodeURIComponent(id),null,function(st,j){ICOP[id]=0;if(st==200&&j&&j.png){ICO[id]="data:image/png;base64,"+j.png;pintarIcono();}else if(st==404||st==400){ICO[id]="-";}if(C.t=="dock"){pintarIconosDock();}},8000);}
+function pintarIcono(){var d=$("ai");if(!d||!C.e){return;}var u=ICO[C.e.app.id];if(u&&u!="-"){d.style.backgroundImage='url("'+u+'")';d.className="ai ok";}}
+function pedirPortada(k){if(!k||POR.clave==k||POR.pend==k){return;}POR.pend=k;pedir("GET","/api/portada?id="+encodeURIComponent(k),null,function(st,j){POR.pend="";if(st==200&&j&&j.jpg){POR.clave=k;POR.uri="data:image/jpeg;base64,"+j.jpg;pintarPortada();}},8000);}
+function pintarPortada(){var d=$("mart"),m=C.e&&C.e.app.musica;if(!d||!m){return;}if(m.portada&&POR.clave==m.portada){d.style.backgroundImage='url("'+POR.uri+'")';d.innerHTML="";}}
+/* Clawd: la animación según el estado y lo que hace la sesión más importante (la primera de la lista) */
+function spriteClawd(){var e=C.e;if(!e||!C.ok){return "clawd-sleeping";}var c=e.claude,k=ST[c.estado]?c.estado:"sl",s=(c.sesiones||[])[0]||{};
+if(k=="as"){return s.tipo=="preguntar"?"clawd-notification":"clawd-react-double-jump";}
+if(k=="wk"){return CLW[s.tipo]||"clawd-typing";}
+if(k=="ha"){return C.fiesta>Date.now()?"clawd-happy":"clawd-headphones-groove";}
+return "clawd-sleeping";}
+function pedirClawd(n){if(GIF[n]||GIFP[n]){return;}GIFP[n]=1;pedir("GET","/api/clawd?n="+encodeURIComponent(n),null,function(st,j){GIFP[n]=0;if(st==200&&j&&j.gif){GIF[n]="data:image/gif;base64,"+j.gif;pintarClawd();}else if(st==404){GIF[n]="-";pintarClawd();}},15000);}
+function clawdGrande(){if(!C.clw){C.clw=document.createElement("img");C.clw.className="clw";C.clw.alt="";}return C.clw;}
+/* Mientras trabaja, cada animación dura al menos 2,5 s: así no salta con cada herramienta */
+function pintarClawd(){var n=C.clawdOn?spriteClawd():"",k=C.e&&C.ok?C.e.claude.estado:"",ahora=Date.now();
+if(C.clawdOn){pedirClawd("clawd-happy");pedirClawd("clawd-headphones-groove");pedirClawd("clawd-sleeping");}
+if(n&&!GIF[n]){pedirClawd(n);if(C.clawd){return;}n="";}
+if(n&&GIF[n]=="-"){n="";}
+if(n&&C.clawd&&n!=C.clawd&&k=="wk"&&C.clawdK=="wk"&&ahora-C.clawdT<2500){clearTimeout(C.clawdTo);C.clawdTo=setTimeout(pintarClawd,2600-(ahora-C.clawdT));return;}
+if(n!=C.clawd){C.clawd=n;C.clawdT=ahora;}C.clawdK=k;document.documentElement.className=n?"cw":"";if(!n){return;}
+var im=[$("clwb"),clawdGrande()];for(var i=0;i<im.length;i++){if(im[i].getAttribute("data-n")!=n){im[i].src=GIF[n];im[i].setAttribute("data-n",n);}}}
+
+/* Pintar */
+function banda(){var e=C.e;if(!e){return;}var c=e.claude,k=ST[c.estado]?c.estado:"sl",v=ST[k],n=(c.total!=null)?c.total:(c.sesiones||[]).length;app.className="s-"+k;$("st").textContent=v[0];$("st").style.color=v[1];$("sd").textContent=detalle(c);$("dot").style.display=k=="as"?"block":"none";var q=c.cuentas||{},r=(q.te_necesita||0)+(q.trabajando||0)+(q.libre||0);$("ses").textContent=r>0?(r==1?"1 activa":r+" activas"):(n==0?"sin sesiones":n+" en reposo");$("tapp").textContent=e.app.nombre||"App";if(C.kAnt&&C.kAnt!=k&&k=="ha"&&(C.kAnt=="wk"||C.kAnt=="as")){C.fiesta=Date.now()+6000;setTimeout(pintarClawd,6100);}C.kAnt=k;pintarClawd();}
+function aviso(){var a=$("aviso"),e=C.e;if(e&&C.ok&&!e.mac.accesibilidad&&C.t!="cl"&&C.t!="dock"&&C.t!="at"){a.textContent="En el Mac falta el permiso de Accesibilidad: los atajos, los títulos y las ventanas aún no funcionan.";a.className="on";}else{a.className="";}}
+function htmlBotones(){var e=C.e,b=(e&&e.app.botones)||[],n=C.r*4,h="";for(var i=0;i<n;i++){var x=b[i];h+=x?key(x.icono,x.etiqueta,x.id):'<div class="k vacio"></div>';}return h;}
+function rApp(){pg.className=C.r==2?"big":"";pg.innerHTML='<div class="av"><div class="cx" id="cx"></div>'+grid(C.r,htmlBotones())+'</div>';C.ctxId="";rCtx();}
+function subtitulo(a){if(a.permiso=="preguntar"){return "Falta un permiso";}if(a.permiso=="no"){return "Sin permiso";}if(a.navegador){var n=a.navegador.total;return n==0?"Sin ventanas abiertas":(n==1?"1 pestaña":n+" pestañas");}if(a.finder){return a.finder.carpeta||"Escritorio";}if(a.musica){var s=a.musica.estado;return s=="sonando"?"Sonando":(s=="pausa"?"En pausa":"Nada sonando");}return a.juego=="general"?"Botones generales":"Botones de "+a.nombre;}
+function htmlPestanas(n){if(!n.pestanas.length){return '<div class="cvac">No hay ventanas abiertas.</div>';}var h='<div class="tl scr" id="tl">';for(var i=0;i<n.pestanas.length;i++){var p=n.pestanas[i];h+='<div class="tr'+(i+1==n.actual?' on':'')+'" data-i="'+(i+1)+'"><div class="one trt">'+esc(p.t)+'</div>'+(p.s?'<div class="one trs">'+esc(p.s)+'</div>':'')+'</div>';}if(n.total>n.pestanas.length){h+='<div class="cvac" style="padding:4px 6px 8px">y '+(n.total-n.pestanas.length)+' más</div>';}return h+'</div>';}
+function htmlFinder(f){var h='';
+if(!f.seleccion){h+='<div class="fn" style="color:#a1a1a6;font-weight:400">Nada seleccionado</div><div class="fk">Selecciona algo para ponerle etiqueta.</div>';}
+else if(f.seleccion==1){h+='<div class="one fn">'+esc(f.nombre)+'</div><div class="one fk">'+esc(f.clase)+(f.tamano!=null?(f.clase?" · ":"")+tamano(f.tamano):"")+'</div>';}
+else{h+='<div class="one fn">'+f.seleccion+' ítems seleccionados</div><div class="one fk">'+esc(f.nombre)+' y '+(f.seleccion-1)+' más</div>';}
+h+='<div class="tgs">';for(var i=0;i<TAGO.length;i++){var n=TAGO[i];h+='<div class="tg'+(n?'':' tg0')+(f.seleccion&&f.etiqueta==n?' sel':'')+(f.seleccion?'':' off')+'" data-n="'+n+'"'+(n?' style="background:'+TAGC[n]+'"':'')+'>'+(n?'':'×')+'</div>';}return h+'</div>';}
+function htmlMusica(m){var h='<div class="mz"><div class="mtop"><div class="mart" id="mart">'+svg("music")+'</div><div class="mtx">';
+if(m.estado=="detenida"){h+='<div class="mtt" style="color:#a1a1a6">Nada sonando</div><div class="mta">Toca reproducir para empezar.</div>';}
+else{h+='<div class="mtt">'+esc(m.cancion||"Sin título")+'</div>'+(m.artista?'<div class="one mta">'+esc(m.artista)+'</div>':'')+(m.album?'<div class="one mta">'+esc(m.album)+'</div>':'');}
+h+='</div></div>';if(m.estado!="detenida"&&m.duracion){h+='<div class="msl" id="ms"><div class="msf" id="msf"></div><div class="mtm"><span id="mpos">0:00</span><span>'+mmss(m.duracion)+'</span></div></div>';}
+return h+'<div class="mbt"><div class="mt" data-c="anterior">'+svg("prev")+'</div><div class="mt" data-c="reproducir">'+svg(m.estado=="sonando"?"pause":"play")+'</div><div class="mt" data-c="siguiente">'+svg("next")+'</div></div></div>';}
+function rCtx(){var x=$("cx");if(!x||!C.e){return;}var a=C.e.app,l=$("tl"),arriba=l?l.scrollTop:-1,h='<div class="chd"><div class="ai" id="ai"></div><div class="chn"><div class="one ctt">'+esc(a.nombre||"App")+'</div><div class="one cst">'+esc(subtitulo(a))+'</div></div></div><div class="cbd">';
+if(a.permiso=="preguntar"){h+='<div class="cmsg">Para mostrar aquí '+esc(QUE[a.id]||"su información")+', Escudero necesita permiso para ver '+esc(a.nombre)+'. El Mac lo pregunta una sola vez.</div><div class="cbtn" data-c="permitir">Pedir permiso en el Mac</div>';}
+else if(a.permiso=="no"){h+='<div class="cmsg">Escudero no tiene permiso para ver '+esc(a.nombre)+'.</div><div class="cvac" style="margin-top:10px">En el Mac: Ajustes del Sistema › Privacidad y seguridad › Automatización › Escudero.</div>';}
+else if(a.navegador){h+=htmlPestanas(a.navegador);}
+else if(a.finder){h+=htmlFinder(a.finder);}
+else if(a.musica){h+=htmlMusica(a.musica);}
+else if(a.titulo){h+='<div class="ctit">'+esc(a.titulo)+'</div>';}
+else{h+='<div class="cvac">'+(C.e.mac.accesibilidad?"Sin ventana al frente.":"Con el permiso de Accesibilidad aquí aparece el título de la ventana.")+'</div>';}
+x.innerHTML=h+'</div>';pintarIcono();pedirIcono(a.id);
+if(a.musica){pintarPortada();pedirPortada(a.musica.portada);tickMusica();}
+l=$("tl");if(l){if(arriba>=0&&C.ctxId==a.id){l.scrollTop=arriba;}if(C.ctxId!=a.id||C.tabAct!=a.navegador.actual){verActual(l);}}
+C.ctxId=a.id;C.tabAct=a.navegador?a.navegador.actual:0;}
+function verActual(l){var o=l.querySelector(".tr.on");if(!o){return;}var t=o.offsetTop,b=t+o.offsetHeight;if(t<l.scrollTop||b>l.scrollTop+l.clientHeight){l.scrollTop=Math.max(0,t-(l.clientHeight-o.offsetHeight)/2);}}
+function posMusica(m){if(!m||m.posicion==null){return 0;}var p=m.posicion;if(m.estado=="sonando"){p+=(Date.now()+C.skew-m.leido)/1000;}if(m.duracion){p=Math.min(p,m.duracion);}return Math.max(0,p);}
+function tickMusica(){if(C.t!="app"||!C.e||!C.e.app.musica||C.drag=="mus"){return;}var m=C.e.app.musica,f=$("msf"),t=$("mpos");if(!f||!t||!m.duracion){return;}var p=posMusica(m);f.style.width=(100*p/m.duracion)+"%";t.textContent=mmss(p);}
+function rSys(){var h=key("prev","Anterior","sistema.anterior")+key("play","Reproducir","sistema.reproducir")+key("next","Siguiente","sistema.siguiente")+key("mute","Silencio","sistema.silencio")+key("shot","Captura","sistema.captura")+key("sundown","Brillo −","sistema.brillo_menos")+key("sunup","Brillo +","sistema.brillo_mas")+key("kbdown","Luz teclado −","sistema.teclado_menos")+key("kbup","Luz teclado +","sistema.teclado_mas")+key("lock","Bloquear","sistema.bloquear")+'<div id="sl" style="grid-column:1 / span 3;position:relative;background:#2c2c2e;border-radius:14px;overflow:hidden;cursor:pointer"><div id="slf" style="position:absolute;left:0;top:0;bottom:0;width:0;background:#0F6E56"></div><div style="position:relative;display:flex;align-items:center;height:100%;padding:0 22px;font-size:17px;pointer-events:none">'+svg("vol","width:30px;height:30px;margin-right:12px")+'Volumen<span id="slv" style="margin-left:auto;font-weight:600">—</span></div></div>'+'<div class="k ksal" id="sal"><span id="sali"></span><div class="salt"><div class="one" style="font-size:12px;color:#a1a1a6">Suena por</div><div class="one" id="saln" style="font-size:15px;font-weight:600">—</div></div></div>';pg.className="";pg.innerHTML=grid(3,h,5);marcas();}
+function salActual(e){var s=(e&&e.sistema.salidas)||[];for(var i=0;i<s.length;i++){if(s[i].actual){return s[i];}}return null;}
+function marcas(){var e=C.e;if(!e){return;}var m=pg.querySelector('[data-id="sistema.silencio"]');if(m){m.className="k"+(e.sistema.silencio?" on":"");}if(!C.drag){var v=e.sistema.volumen,f=$("slf"),t=$("slv");if(f&&t){var p=(v==null)?null:Math.round(v*100);f.style.width=(p==null?0:p)+"%";t.textContent=p==null?"—":p+" %";if(p!=null){C.vol=p;}}}
+var so=salActual(e),n=$("saln"),ic=$("sali");if(n&&ic){var tx=so?so.nombre:"—",ti=so?so.tipo:"otra";if(n.textContent!=tx){n.textContent=tx;}if(ic.getAttribute("data-t")!=ti){ic.innerHTML=svg(SALI[ti]||"vol");ic.setAttribute("data-t",ti);}}}
+/* Lista de salidas de sonido (se abre al tocar «Suena por»); se redibuja solo si cambió */
+function rSal(){var s=(C.e&&C.e.sistema.salidas)||[],firma=JSON.stringify(s),l=$("sol");if(firma==C.firmaSal&&l.firstChild){return;}C.firmaSal=firma;var h="";if(!s.length){h='<div class="cvac" style="padding:8px 2px">El Mac no muestra salidas de sonido.</div>';}
+for(var i=0;i<s.length;i++){var x=s[i];h+='<div class="so'+(x.actual?' on':'')+'" data-o="'+esc(x.id)+'" data-u="'+esc(x.uid)+'" data-n="'+esc(x.nombre)+'">'+svg(SALI[x.tipo]||"vol")+'<div class="one" style="flex:1 1 auto;min-width:0">'+esc(x.nombre)+'</div>'+(x.actual?'<span class="sok">Suena aquí</span>':'')+'</div>';}l.innerHTML=h;}
+function abrirSalidas(){C.firmaSal="";rSal();$("salidas").className="open";}
+function filaSesion(s,sel){var x=EST[s.estado]||EST.libre,sub=(s.proyecto&&s.proyecto!=s.nombre?s.proyecto+" · ":"")+(s.actividad||x[0]);return '<div class="sr'+(s.reciente?'':' vj')+(sel&&s.clave==sel?' sel':'')+'" data-s="'+esc(s.id||"")+'" data-k="'+esc(s.clave||"")+'"><span class="srp" style="background:'+x[1]+'"></span><div style="min-width:0;flex:1 1 auto"><div class="one srn">'+esc(s.nombre)+'</div><div class="one srs">'+esc(sub)+'</div></div><span class="srt">'+esc(hace(s.desde))+'</span></div>';}
+function sesionPorClave(ss,k){for(var i=0;i<ss.length;i++){if(k&&ss[i].clave==k){return ss[i];}}return null;}
+/* La sesión que se muestra: la que tocaste (mientras llega su conversación), la que mandó el Mac o la primera */
+function claveMostrada(c){var cv=c.conversacion,ss=c.sesiones||[];if(C.ses&&Date.now()-(C.selT||0)<6000){return C.ses;}if(cv){return cv.sesion;}if(C.ses&&sesionPorClave(ss,C.ses)){return C.ses;}for(var i=0;i<ss.length;i++){if(ss[i].clave){return ss[i].clave;}}return "";}
+/* Un poco de formato (negritas, código, títulos y viñetas) sin dejar pasar nada de HTML */
+function md(t){var s=esc(t);s=s.replace(/```[^\n`]*\n?([\s\S]*?)```/g,function(m,c){return "<code>"+c.replace(/\n+$/,"")+"</code>";});s=s.replace(/`([^`\n]+)`/g,"<code>$1</code>");s=s.replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>");s=s.replace(/^#{1,6} +(.+)$/gm,"<b>$1</b>");s=s.replace(/^([ \t]*)[-*] +/gm,"$1• ");s=s.replace(/\[([^\]\n]+)\]\([^)\s]+\)/g,"$1");return s;}
+function htmlMensaje(x){if(x.de=="pasos"){return '<div class="mr"><div class="m pa">'+esc(x.texto)+'</div></div>';}var k=x.de=="tu"?"tu":(x.de=="pregunta"?"pr":"cl");return '<div class="mr '+k+'"><div class="m">'+(k=="pr"?"<b>Te pregunta</b>\n":"")+md(x.texto)+'</div></div>';}
+function hm(ms){var d=new Date(ms);return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);}
+function renuevaFrase(ms){var n=Math.round((dia(ms)-dia(Date.now()+C.skew))/86400000);return n<=0?"a las "+hm(ms):(n==1?"mañana a las "+hm(ms):"el "+DIAS[new Date(ms).getDay()]+" a las "+hm(ms));}
+/* Aviso de que se llegó al límite del plan (Claude Code lo anota en la conversación) */
+function htmlLimite(l){if(!l||!l.vuelve){return "";}return '<div class="cvu"><div class="one" style="flex:1 1 auto;color:#FAC775">Llegaste al límite '+(l.tipo=="semana"?"de la semana":(l.tipo=="cinco"?"de 5 horas":"del plan"))+': se renueva '+renuevaFrase(l.vuelve)+'</div></div>';}
+/* Se vuelve a dibujar solo si cambió algo; si solo cambió lo que hace la sesión, cambia esa línea y nada más */
+function pintarConversacion(){var c=C.e.claude,ss=c.sesiones||[],k=claveMostrada(c),s=sesionPorClave(ss,k),cv=c.conversacion,seg=location.protocol=="https:",ahora=Date.now(),d=$("clv");if(!d){return;}
+if(cv&&cv.sesion!=k){cv=null;}
+var cargando=!cv&&!!s&&(ahora-(C.selT||0)<6000||ahora-(C.clDesde||0)<6000);
+var x=s?(EST[s.estado]||EST.libre):null,sub=s?(s.proyecto&&s.proyecto!=s.nombre?s.proyecto+" · ":"")+(s.actividad||x[0])+" · "+cuando(s.desde):"";
+var firma=JSON.stringify([k,s?[s.nombre,s.proyecto,s.estado,s.id]:null,cv,c.limite,seg,cargando,s?"":[c.estado,ss.length,c.total]]);
+if(d.firstChild&&firma==C.firmaCv){var st=$("cvsub");if(st&&st.textContent!=sub){st.textContent=sub;}return;}C.firmaCv=firma;
+var l=$("cvl"),abajo=!l||l.scrollHeight-l.scrollTop-l.clientHeight<48,arriba=l?l.scrollTop:0,misma=C.cvMostrada==k,h;C.cvMostrada=k;
+if(!s){var kk=ST[c.estado]?c.estado:"sl",v=ST[kk];h='<div class="cv" style="align-items:center;justify-content:center;padding:10px 18px;box-sizing:border-box;text-align:center"><div class="chg" id="chgc"><div class="ch"></div></div><div style="font-size:22px;font-weight:600;margin-top:4px;color:'+v[1]+'">'+v[0]+'</div><div style="font-size:14px;color:#a1a1a6;margin-top:4px">'+esc(ss.length?resumen(c):"No hay sesiones de Claude Code abiertas")+'</div></div>';}
+else{var espera=s.estado=="te_necesita";h='<div class="cv"><div class="cvh"><span class="srp" style="background:'+x[1]+'"></span><div style="min-width:0;flex:1 1 auto"><div class="one cvn">'+esc(s.nombre)+'</div><div class="one cvs" id="cvsub">'+esc(sub)+'</div></div>'+(s.id?'<div class="cvb'+(espera?' te':'')+'" data-s="'+esc(s.id)+'" data-a="'+(espera?"claude.te_espera":"claude.abrir")+'">'+(espera?"Responder en el Mac":"Abrir en el Mac")+'</div>':'')+'</div><div class="cvl scr" id="cvl">';
+if(!cv&&!seg){h+='<div class="cvx" style="padding-top:36px">La conversación se ve solo con la conexión cifrada.</div>';}
+else if(!cv){h+='<div class="cvx" style="padding-top:36px">'+(cargando?"Leyendo la conversación…":"Aún no hay mensajes que mostrar.")+'</div>';}
+else{if(cv.antes){h+='<div class="cvx">Los mensajes anteriores están en el Mac</div>';}if(!cv.mensajes.length){h+='<div class="cvx" style="padding-top:36px">Aún no hay mensajes que mostrar.</div>';}for(var i=0;i<cv.mensajes.length;i++){h+=htmlMensaje(cv.mensajes[i]);}}
+h+='</div>'+htmlLimite(c.limite)+'</div>';}
+d.innerHTML=h;var g=$("chgc");if(g){g.appendChild(clawdGrande());}l=$("cvl");if(l){if(misma&&!abajo){l.scrollTop=arriba;}else{l.scrollTop=l.scrollHeight;}}}
+function pintarSesiones(){var c=C.e.claude,ss=c.sesiones||[],k=claveMostrada(c),d=$("cll"),firma=JSON.stringify([ss,c.total,k,C.tick||0]);if(!d||(d.firstChild&&firma==C.firmaLs)){return;}C.firmaLs=firma;var l=$("sesl"),arriba=l?l.scrollTop:0,h;
+if(!ss.length){h='<div class="dkv">No hay sesiones de Claude Code abiertas</div>';}
+else{h='<div class="tl scr" id="sesl">';var grupo=false;for(var i=0;i<ss.length;i++){var s=ss[i];if(!s.reciente&&!grupo){grupo=true;h+='<div class="sgr">Sin usar desde '+esc(desdeCuando(s.desde))+'</div>';}h+=filaSesion(s,k);}if(c.total>ss.length){h+='<div class="sgr">y '+(c.total-ss.length)+' más</div>';}h+='</div>';}
+d.innerHTML=h;l=$("sesl");if(l&&arriba){l.scrollTop=arriba;}}
+/* Claude: a la izquierda la conversación de la sesión elegida; a la derecha, las sesiones (tocar una la elige) */
+function rCl(){var e=C.e;if(!e){pg.innerHTML="";return;}if(!$("clv")){pg.className="";pg.innerHTML='<div id="clv" style="position:absolute;left:0;top:0;bottom:0;width:calc(58% - 4px)"></div><div id="cll" style="position:absolute;right:0;top:0;bottom:0;width:calc(42% - 4px)"></div>';C.firmaCv="";C.firmaLs="";}pintarConversacion();pintarSesiones();}
+/* Mac: cómo anda el Mac (se mide solo mientras miras esta pestaña) y botones para acomodar la ventana al frente */
+function gb(x){x=x||0;return (x<10?x.toFixed(1):String(Math.round(x))).replace(".",",");}
+function velocidad(b){if(b==null){return "—";}if(b<1000){return Math.round(b)+" B/s";}return tamano(b)+"/s";}
+function lapsoMin(m){if(m<60){return m+" min";}var h=Math.floor(m/60),r=m%60;return h+" h"+(r?" "+r+" min":"");}
+function encendido(m){if(m<60){return "hace "+m+" min";}var h=Math.round(m/60);if(h<48){return "hace "+h+" h";}return "hace "+Math.round(h/24)+" días";}
+function filaMac(ic,et,val,sub,pct,col,alerta){return '<div class="mf">'+svg(ic)+'<div class="mfx"><div style="display:flex;align-items:baseline"><span class="one mfe" style="flex:1 1 auto;min-width:0">'+et+'</span><span class="mfv"'+(alerta?' style="color:'+col+'"':'')+'>'+val+'</span></div>'+(sub?'<div class="one mfs">'+sub+'</div>':'')+(pct!=null?'<div class="mfb"><div style="width:'+Math.max(0,Math.min(100,pct))+'%;background:'+col+'"></div></div>':'')+'</div></div>';}
+function nivel(p,amb,roj){return p>=roj?"#E24B4A":(p>=amb?"#EF9F27":"#5DCAA5");}
+function pintarMedidas(){var d=$("mst"),m=C.e&&C.e.medidas;if(!d){return;}var firma=JSON.stringify(m);if(d.firstChild&&firma==C.firmaMd){return;}C.firmaMd=firma;
+if(!m||!m.leido){d.innerHTML='<div class="cvx" style="margin:auto 0">Midiendo el Mac…</div>';return;}var h="";
+if(m.bateria!=null){var b=m.bateria,cb=b<=10?"#E24B4A":(b<=20?"#EF9F27":"#5DCAA5"),sb=m.cargando?"Cargando"+(m.minutos?" · llena en "+lapsoMin(m.minutos):""):(m.enchufado?(b>=99?"Cargada · enchufado":"Enchufado"):"Con batería"+(m.minutos?" · quedan "+lapsoMin(m.minutos):""));h+=filaMac("bat","Batería",b+" %",sb,b,cb,b<=20&&!m.enchufado);}
+var cc=nivel(m.cpu||0,60,85);h+=filaMac("cpu","Procesador",m.cpu==null?"—":m.cpu+" %","",m.cpu||0,cc,(m.cpu||0)>=85);
+var cm=m.presion=="critica"?"#E24B4A":(m.presion=="alta"?"#EF9F27":"#5DCAA5");h+=filaMac("mem","Memoria",m.memoria+" %",gb(m.memoriaUsada)+" de "+gb(m.memoriaTotal)+" GB"+(m.presion!="normal"?" · presión "+(m.presion=="alta"?"alta":"crítica"):""),m.memoria,cm,m.presion!="normal");
+h+=filaMac("red","Red","↓ "+velocidad(m.bajada),"↑ "+velocidad(m.subida),null,"",false);
+var usado=m.discoTotal>0?100*(1-m.discoLibre/m.discoTotal):0,cd=m.discoLibre<10?"#E24B4A":(m.discoLibre<30?"#EF9F27":"#5DCAA5");h+=filaMac("disco","Disco",gb(m.discoLibre)+" GB libres","de "+gb(m.discoTotal)+" GB",usado,cd,m.discoLibre<30);
+var TT={normal:["Normal",""],tibio:["Tibio","#EF9F27"],alto:["Alta","#E24B4A"],critico:["Crítica","#E24B4A"]},tt=TT[m.temperatura]||TT.normal;h+=filaMac("temp","Temperatura",tt[0],"Encendido "+encendido(m.encendido||0),null,tt[1],!!tt[1]);
+d.innerHTML=h;}
+function rMac(){var h="";for(var i=0;i<VEN.length;i++){h+=key("v_"+VEN[i][0],VEN[i][1],"ventana."+VEN[i][0]);}pg.className="";pg.innerHTML='<div class="mst" id="mst"></div><div class="mvg">'+grid(3,h,4)+'</div>';C.firmaMd="";pintarMedidas();}
+/* Dock: las apps abiertas en el Mac, en el orden de su Dock. Se ven tres filas; si hay más, se desliza.
+   Se vuelve a dibujar solo si cambió la lista o el alto de la pantalla, sin perder lo deslizado */
+function rDock(){var e=C.e;if(!e){pg.innerHTML="";return;}var d=e.dock||[],alto=Math.max(56,Math.floor((pg.clientHeight-16)/3)),firma=JSON.stringify(d)+"|"+alto,l=$("dk");if(firma==C.firmaDk&&l){return;}C.firmaDk=firma;var arriba=l?l.scrollTop:0,h="";
+if(!d.length){h='<div class="dkv" id="dk">No hay apps abiertas en el Mac</div>';}
+else{h='<div class="tl scr" id="dk"><div class="dkg" style="grid-auto-rows:'+alto+'px">';for(var i=0;i<d.length;i++){var x=d[i];h+='<div class="dk'+(x.frente?' on':'')+(x.oculta?' hid':'')+'" data-p="'+esc(x.pid)+'" data-b="'+esc(x.id)+'" data-n="'+esc(x.nombre)+'"><div class="dkw"><div class="dki" data-ic="'+esc(x.id)+'"></div>'+(x.aviso?'<span class="dkb">'+esc(x.aviso)+'</span>':'')+'</div><div class="one dkn">'+esc(x.nombre)+'</div></div>';}h+='</div></div>';}
+pg.className="";pg.innerHTML=h;pintarIconosDock();l=$("dk");if(l&&arriba){l.scrollTop=arriba;}}
+/* Atajos: los de la carpeta «Escudero» de la app Atajos del Mac. Tres filas a la vista, como el Dock;
+   se vuelve a dibujar solo si cambió algo, sin perder lo deslizado */
+function rAt(){var e=C.e;if(!e){pg.innerHTML="";return;}var a=e.atajos||{},d=a.lista||[],alto=Math.max(56,Math.floor((pg.clientHeight-16)/3)),firma=JSON.stringify(a)+"|"+alto,l=$("at");if(firma==C.firmaAt&&l){return;}C.firmaAt=firma;var arriba=l?l.scrollTop:0,h="";
+if(!a.leido){h='<div class="dkv" id="at">Leyendo los atajos del Mac…</div>';}
+else if(!a.carpeta){h='<div class="dkv" id="at"><div>En la app Atajos del Mac, crea una carpeta llamada «Escudero» y pon ahí los atajos que quieras usar desde aquí.'+(a.total?'<div class="atx">Ahora tienes '+(a.total==1?'1 atajo':a.total+' atajos')+' en el Mac, fuera de esa carpeta.</div>':'')+'</div></div>';}
+else if(!d.length){h='<div class="dkv" id="at">La carpeta «Escudero» de la app Atajos está vacía. Arrastra ahí los atajos que quieras usar desde aquí.</div>';}
+else{h='<div class="tl scr" id="at"><div class="dkg" style="grid-auto-rows:'+alto+'px">';for(var i=0;i<d.length;i++){var x=d[i];h+='<div class="dk at'+(x.corriendo?' on':'')+(x.fallo?' bad':'')+'" data-a="'+esc(x.id)+'" data-n="'+esc(x.nombre)+'"><div class="dkw"><div class="dki ati" style="background-color:'+colorAtajo(x.id)+'">'+svg("atajo")+'</div>'+(x.fallo?'<span class="dkb">!</span>':'')+'</div><div class="dkn atn">'+esc(x.nombre)+'</div></div>';}h+='</div></div>';}
+pg.className="";pg.innerHTML=h;l=$("at");if(l&&arriba){l.scrollTop=arriba;}}
+function pintarIconosDock(){var v=pg.querySelectorAll(".dki");for(var i=0;i<v.length;i++){if(v[i].className!="dki"){continue;}var id=v[i].getAttribute("data-ic"),u=id?ICO[id]:"-";if(u&&u!="-"){v[i].style.backgroundImage='url("'+u+'")';v[i].className="dki ok";}else if(u=="-"){v[i].innerHTML=svg("apps");v[i].className="dki no";}else{pedirIcono(id);}}}
+function show(){var t=document.querySelectorAll(".tb");for(var i=0;i<t.length;i++){t[i].className="tb"+(t[i].getAttribute("data-t")==C.t?" on":"");}aviso();if(C.t=="app"){rApp();}else if(C.t=="sys"){rSys();}else if(C.t=="dock"){rDock();}else if(C.t=="at"){rAt();}else if(C.t=="mac"){rMac();}else{rCl();}}
+/* Qué cambió: los botones (se vuelve a pintar todo) o solo la tarjeta de la app */
+function firmaB(a){return a.id+"|"+a.juego+"|"+JSON.stringify(a.botones);}
+function firmaC(a){var m=a.musica;return JSON.stringify([a.nombre,a.titulo,a.permiso,a.navegador,a.finder,m?[m.estado,m.cancion,m.artista,m.album,m.duracion,m.portada]:null]);}
+function aplicar(e){var antes=C.e;C.e=e;banda();aviso();if(C.t=="app"){if(!antes||!$("cx")||firmaB(antes.app)!=firmaB(e.app)){rApp();}else if(firmaC(antes.app)!=firmaC(e.app)){if(C.drag){C.pend=true;}else{rCtx();}}else{tickMusica();}}else if(C.t=="sys"){if(!$("sl")){rSys();}else{marcas();}}else if(C.t=="dock"){rDock();}else if(C.t=="at"){rAt();}else if(C.t=="mac"){if(!$("mst")){rMac();}else{pintarMedidas();}}else{rCl();}if($("salidas").className=="open"){rSal();}dAplicar();fAplicar();}
+function sinConexion(){C.ok=false;app.className="s-sl";$("st").textContent="Sin conexión";$("st").style.color="#888780";$("sd").textContent="buscando el Mac en la Wi-Fi…";aviso();pintarClawd();dAplicar();fAplicar();}
+
+/* Hablar con el Mac */
+function pedir(metodo,ruta,cuerpo,cb,espera){var x=new XMLHttpRequest();x.open(metodo,ruta,true);x.timeout=espera||8000;if(llave){x.setRequestHeader("X-Botonera",llave);}if(cuerpo){x.setRequestHeader("Content-Type","application/json");}x.onreadystatechange=function(){if(x.readyState!==4){return;}var j=null;try{j=JSON.parse(x.responseText);}catch(e){}cb(x.status,j);};x.send(cuerpo?JSON.stringify(cuerpo):null);return x;}
+function iniciar(){C.gen++;sondear(C.gen);pedirChispa();}
+/* Pedir el estado ya (cambió la pestaña o la sesión elegida), sin esperar la respuesta en curso */
+function resondear(){C.gen++;var x=C.xs;C.xs=null;if(x){try{x.abort();}catch(e){}}sondear(C.gen);}
+function sondear(g){if(g!=C.gen){return;}C.xs=pedir("GET","/api/estado?v="+C.v+"&i="+encodeURIComponent(C.i)+"&ver="+C.t+(C.t=="cl"?"&ses="+encodeURIComponent(C.ses||""):"")+"&t="+Date.now(),null,function(st,j){if(g!=C.gen){return;}if(st==403&&j&&j.error=="cifrado"){irCifrado(j.https);return;}if(st==401){pedirCodigo();return;}if(st==200&&j&&j.estado){if(j.p){if(!C.marca){C.marca=j.p;}else if(C.marca!=j.p){location.reload();return;}}C.fallos=0;C.ok=true;$("cif").className="";C.v=j.v;C.i=j.i;C.skew=j.ahora-Date.now();aplicar(j.estado);setTimeout(function(){sondear(g);},30);return;}C.fallos++;C.v=0;if(C.fallos>=2){sinConexion();}setTimeout(function(){sondear(g);},Math.min(5000,800*C.fallos));},28000);}
+function accion(cuerpo,lb){pedir("POST","/api/accion",cuerpo,function(st,j){if(st==403&&j&&j.error=="cifrado"){irCifrado(j.https);return;}if(st==401){pedirCodigo();return;}if(st==200&&j&&j.ok){if(lb){toast(j.mensaje||lb);}}else{toast((j&&j.error)||"No llegó al Mac. Revisa la Wi-Fi.",0,true);}},8000);}
+
+/* Emparejar */
+function pedirCodigo(){llave="";try{localStorage.removeItem(TK);}catch(e){}C.gen++;C.cod="";pintarCodigo();$("pmsg").textContent="";$("cif").className="";$("phint").style.display=window.navigator.standalone===false?"block":"none";$("par").className="on";}
+/* El Mac ya solo acepta la conexión cifrada: este panel (sin cifrar) no sirve. La llave se guarda: si en el Mac olvidan los iPhones, vuelve a pedir el código. */
+function irCifrado(u){C.gen++;C.ok=false;if(u&&/^https:\/\//.test(u)){$("cifir").href=u;}$("par").className="";$("ajustes").className="";$("cif").className="on";}
+function pintarCodigo(){var s=$("pcod").children;for(var i=0;i<6;i++){s[i].textContent=C.cod.charAt(i)||"";s[i].style.background=i<C.cod.length?"#2c2c2e":"#1c1c1e";}}
+function nombreEquipo(){/* Desde iOS 26, Safari deja fijo «OS 18_x»: el iOS real viene en «Version/…» */var u=navigator.userAgent,m=u.match(/OS (\d+)_(\d+)(?:_(\d+))?/),v=u.match(/Version\/(\d+)\.(\d+)(?:\.(\d+))?/);if(v&&+v[1]>=26){m=v;}return "iPhone"+(m?" (iOS "+m[1]+"."+m[2]+(m[3]?"."+m[3]:"")+")":"");}
+function emparejar(){var cod=C.cod,qr=C.qr;C.qr=false;$("pmsg").style.color="#a1a1a6";$("pmsg").textContent=qr?"Emparejando con el código del QR…":"Comprobando…";pedir("POST","/api/emparejar",{codigo:cod,nombre:nombreEquipo()},function(st,j){if(st==200&&j&&j.ok&&j.token){llave=j.token;try{localStorage.setItem(TK,llave);}catch(e){}$("par").className="";$("ini").className="scr";C.v=0;C.i="";C.e=null;iniciar();toast("Listo: este iPhone quedó emparejado con el Mac",2600);return;}if(st==403&&j&&j.error=="cifrado"){irCifrado(j.https);return;}C.cod="";pintarCodigo();$("pmsg").style.color="#F09595";var m=(j&&j.error)||"No pude hablar con el Mac. Revisa que estés en la misma Wi-Fi.";if(qr&&/^Ese código no es/.test(m)){m="El código del QR ya no sirve: escribe el que muestra ahora el Mac.";}$("pmsg").textContent=m;},8000);}
+/* Llegó desde el QR del Mac (?c=123456, o #c= si no hay conexión cifrada). Desde el ícono de inicio se
+   empareja solo; en Safari primero pide agregarlo a la pantalla de inicio, porque el ícono guarda su
+   propia llave (no ve la de Safari) y abre esta misma dirección, con el código. */
+var QR=(function(){var m=/[?&#]c=(\d{6})(?:[&#]|$)/.exec(location.search+location.hash);return m?m[1]:"";})();
+var ENINICIO=window.navigator.standalone===true||!!(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches);
+function emparejarQR(){pedirCodigo();C.cod=QR;pintarCodigo();C.qr=true;emparejar();}
+$("iniaqui").addEventListener("click",function(){$("ini").className="scr";emparejarQR();$("phint").style.display="none";},false);
+$("pkeys").addEventListener("click",function(e){var b=e.target.closest?e.target.closest(".pb"):null;if(!b){return;}var d=b.getAttribute("data-d");if(d=="x"){C.cod=C.cod.slice(0,-1);}else if(d&&C.cod.length<6){C.cod+=d;}pintarCodigo();if(C.cod.length<6){$("pmsg").textContent="";}if(C.cod.length==6){emparejar();}},false);
+
+/* Tocar */
+function px(e){return (e.touches&&e.touches.length)?e.touches[0].clientX:e.clientX;}
+function setV(x){var s=$("sl");if(!s){return;}var r=s.getBoundingClientRect();var p=Math.round(Math.max(0,Math.min(1,(x-r.left)/r.width))*100);C.vol=p;$("slf").style.width=p+"%";$("slv").textContent=p+" %";if(!volT){volT=setTimeout(function(){volT=0;accion({id:"sistema.volumen",valor:C.vol/100},null);},120);}}
+function setM(x){var s=$("ms"),m=C.e&&C.e.app.musica;if(!s||!m||!m.duracion){return;}var r=s.getBoundingClientRect(),q=Math.max(0,Math.min(1,(x-r.left)/r.width));C.mpos=q*m.duracion;$("msf").style.width=(q*100)+"%";$("mpos").textContent=mmss(C.mpos);}
+/* Que la lista de pestañas se pueda deslizar sin arrastrar toda la página */
+function bordeScroll(s){if(s.scrollHeight<=s.clientHeight){return;}if(s.scrollTop<=0){s.scrollTop=1;}else if(s.scrollTop+s.clientHeight>=s.scrollHeight){s.scrollTop=s.scrollHeight-s.clientHeight-1;}}
+function down(e){if(e.type=="touchstart"){lastTouch=Date.now();}else if(Date.now()-lastTouch<800){return;}var t=e.target;if(!t.closest){return;}var s=t.closest(".scr");if(s){bordeScroll(s);}if(t.closest("#sl")){C.drag="vol";setV(px(e));return;}if(t.closest("#ms")){C.drag="mus";setM(px(e));return;}var k=t.closest(".k, .pb, .tr, .tg, .mt, .cbtn, .sr, .cta, .cvb, .dk, .so");if(k&&k.className.indexOf("vacio")<0&&k.className.indexOf("off")<0){k.classList.add("dn");}}
+function up(e){if(e.type=="mouseup"&&Date.now()-lastTouch<800){return;}var d=document.querySelectorAll(".dn");for(var i=0;i<d.length;i++){d[i].classList.remove("dn");}
+if(C.drag=="vol"){C.drag=false;clearTimeout(volT);volT=0;accion({id:"sistema.volumen",valor:C.vol/100},null);toast("Volumen "+C.vol+" %");}
+else if(C.drag=="mus"){C.drag=false;if(C.e){accion({id:"contexto.posicion",app:C.e.app.id,valor:Math.round(C.mpos*10)/10},"Listo");}}
+if(C.pend){C.pend=false;if(C.t=="app"&&$("cx")){rCtx();}}}
+function move(e){if(e.type=="mousemove"&&Date.now()-lastTouch<800){return;}if(C.drag=="vol"){setV(px(e));}else if(C.drag=="mus"){setM(px(e));}}
+document.addEventListener("touchstart",down,{passive:true});
+document.addEventListener("mousedown",down,false);
+document.addEventListener("touchmove",function(e){if(!C.drag&&e.target.closest){var s=e.target.closest(".scr");if(s&&s.scrollHeight>s.clientHeight){var d=document.querySelectorAll(".tr.dn, .sr.dn, .dk.dn, .so.dn");for(var i=0;i<d.length;i++){d[i].classList.remove("dn");}return;}}e.preventDefault();move(e);},{passive:false});
+document.addEventListener("mousemove",move,false);
+document.addEventListener("touchend",up,false);
+document.addEventListener("touchcancel",up,false);
+document.addEventListener("mouseup",up,false);
+document.addEventListener("gesturestart",function(e){e.preventDefault();},false);
+pg.addEventListener("click",function(e){var t=e.target;if(!t.closest||!C.e){return;}var a=C.e.app,r;
+if((r=t.closest(".at"))){accion({id:"atajo.correr",app:r.getAttribute("data-a")},r.getAttribute("data-n"));return;}
+if(t.closest("#sal")){abrirSalidas();return;}
+if((r=t.closest(".dk"))){accion({id:"dock.abrir",app:r.getAttribute("data-b"),valor:+r.getAttribute("data-p")},r.getAttribute("data-n"));return;}
+if((r=t.closest(".sr"))){var sk=r.getAttribute("data-k");if(!sk){toast("De esta sesión no hay conversación para mostrar",2200);return;}if(sk!=claveMostrada(C.e.claude)){C.ses=sk;C.selT=Date.now();rCl();resondear();setTimeout(function(){if(C.t=="cl"&&C.e){rCl();}},6100);}return;}
+if((r=t.closest(".cvb, .cta"))){var sid=r.getAttribute("data-s");if(!sid){toast("Esta sesión no se puede abrir desde aquí",2200);return;}accion({id:r.getAttribute("data-a")||"claude.abrir",sesion:sid},"Abriendo en el Mac");return;}
+if((r=t.closest(".tr"))){var todas=pg.querySelectorAll(".tr");for(var i=0;i<todas.length;i++){todas[i].classList.remove("on");}r.classList.add("on");accion({id:"contexto.pestana",app:a.id,valor:+r.getAttribute("data-i")},"Listo");return;}
+if((r=t.closest(".tg"))){if(r.className.indexOf("off")>=0){toast("Primero selecciona algo en el Finder",2000);return;}accion({id:"contexto.etiqueta",app:a.id,valor:+r.getAttribute("data-n")},"Listo");return;}
+if((r=t.closest(".mt, .cbtn"))){accion({id:"contexto."+r.getAttribute("data-c"),app:a.id},"Listo");return;}
+var k=t.closest(".k");if(!k||k.className.indexOf("vacio")>=0){return;}var id=k.getAttribute("data-id"),lb=k.getAttribute("data-l");if(!id){return;}if(id.indexOf("sistema.")===0||id.indexOf("ventana.")===0){accion({id:id},lb);}else{accion({id:id,juego:a.juego,app:a.id},lb);}},false);
+$("tabs").addEventListener("click",function(e){var t=e.target.closest?e.target.closest(".tb"):null;if(!t){return;}var antes=C.t;C.t=t.getAttribute("data-t");if(C.t!=antes&&C.t=="cl"){C.clDesde=Date.now();}show();
+/* Avisarle al Mac en qué pestaña está (Atajos los revisa más seguido, Claude lee la conversación y Mac mide)
+   sin esperar la respuesta en curso */
+var vig={at:1,cl:1,mac:1};if(C.t!=antes&&(vig[C.t]||vig[antes])&&C.ok&&llave){resondear();}},false);
+$("salidas").addEventListener("click",function(e){var t=e.target;if(!t.closest){return;}if(t==$("salidas")||t.closest("#salc")){$("salidas").className="";return;}var r=t.closest(".so");if(!r){return;}$("salidas").className="";accion({id:"sistema.salida",valor:+r.getAttribute("data-o"),app:r.getAttribute("data-u")},r.getAttribute("data-n"));},false);
+
+/* Pantalla del iPhone encendida mientras usas el Mac. iOS 12 no deja que una página la mantenga
+   encendida, salvo mientras reproduce un video con sonido. Este (4 s de negro, 64×64, con una pista
+   de audio en silencio) va escondido en un rincón y corre solo mientras el Mac está en uso; si no,
+   se pausa y el iPhone se apaga solo como siempre. Va sin «loop» (con «loop» iOS sí deja apagar la
+   pantalla): al pasar los 2,5 s vuelve atrás. iOS pide que el primer play venga de un toque: el
+   primer toque en el panel lo prepara. Hecho con: ffmpeg -f lavfi -i color=c=black:s=64x64:r=10:d=4
+   -f lavfi -i anullsrc=r=22050:cl=mono -t 4 -c:v libx264 -profile:v baseline -level 3.0
+   -pix_fmt yuv420p -c:a aac -b:a 16k -shortest -movflags +faststart -map_metadata -1 despierta.mp4 */
+var DK="botonera.despierta",VID="data:video/mp4;base64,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";
+var D={on:true,v:null,listo:false,preparando:false,activo:false,falla:"",rep:""};
+try{D.on=localStorage.getItem(DK)!="0";}catch(e){}
+function dVideo(){if(D.v){return D.v;}var v=document.createElement("video");v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");v.setAttribute("preload","auto");v.setAttribute("aria-hidden","true");v.style.cssText="position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:1";v.src=VID;v.addEventListener("timeupdate",function(){if(v.currentTime>2.5){v.currentTime=Math.random();}},false);v.addEventListener("ended",function(){if(D.activo){dPlay();}},false);v.addEventListener("webkitbeginfullscreen",function(){try{v.webkitExitFullscreen();}catch(x){}D.on=false;dFalla("iOS abrió el video a pantalla completa");},false);document.body.appendChild(v);D.v=v;return v;}
+/* Un play que se corta con pause() avisa «AbortError»: eso no es una falla */
+function dFallaDe(x){var n=(x&&x.name)||"error";if(n!="AbortError"){dFalla(n);}}
+function dPlay(){var r;try{r=D.v.play();}catch(x){dFallaDe(x);return;}if(r&&r.then){r.then(null,dFallaDe);}}
+function dPreparar(){if(D.listo||D.preparando||!D.on||!llave){return;}var v=dVideo(),r;D.falla="";D.preparando=true;try{r=v.play();}catch(x){D.preparando=false;dFallaDe(x);return;}if(r&&r.then){r.then(function(){D.preparando=false;D.listo=true;dAplicar();},function(x){D.preparando=false;dFallaDe(x);});}else{D.preparando=false;D.listo=true;dAplicar();}}
+function dQuiere(){return D.on&&!D.falla&&C.ok&&!!C.e&&C.e.mac.enUso!==false&&!document.hidden;}
+function dAplicar(){if(!D.v||!D.listo){return;}var q=dQuiere();if(q&&D.v.paused){dPlay();}else if(!q&&!D.v.paused){D.v.pause();}if(q!=D.activo){D.activo=q;dInformar(q?"activa":"libre",q?"":dPorque());}if($("ajustes").className=="open"){dInfo();}}
+function dPorque(){if(!D.on){return "apagado en los ajustes del panel";}if(!C.ok){return "sin conexión con el Mac";}if(document.hidden){return "panel cerrado";}return "Mac sin uso";}
+function dFalla(m){D.falla=m;D.listo=false;D.activo=false;if(D.v&&!D.v.paused){try{D.v.pause();}catch(x){}}dInformar("falla",m);if($("ajustes").className=="open"){dInfo();}}
+function dInformar(e,d){var k=e+"|"+d;if(k==D.rep||!llave){return;}D.rep=k;pedir("POST","/api/pantalla",{e:e,d:d},function(){},5000);}
+function dInfo(){var t;if(!D.on){t=D.falla?"No funcionó en este iPhone ("+D.falla+"), así que quedó apagado.":"Apagado: el iPhone se apaga solo, como siempre.";}else if(D.falla){t="No funcionó ("+D.falla+"). Toca la pantalla para intentarlo de nuevo.";}else if(!D.listo){t="Toca cualquier parte del panel para activarlo.";}else if(D.activo){t="Ahora la pantalla se mantiene encendida.";}else if(C.ok&&C.e&&C.e.mac.enUso===false){t="El Mac está bloqueado o con la pantalla apagada: el iPhone se apagará solo.";}else{t="Se activa cuando haya conexión con el Mac.";}$("dinfo").textContent=t;}
+function dCambiar(on){D.on=on;D.falla="";try{localStorage.setItem(DK,on?"1":"0");}catch(x){}pick("data-p",on?"1":"0");if(on&&!D.listo){dPreparar();}else{dAplicar();}dInfo();}
+document.addEventListener("touchend",dPreparar,true);document.addEventListener("click",dPreparar,true);
+/* Desbloquear el Mac con Face ID: una llave de acceso (WebAuthn) por iPhone. El Mac guarda solo la clave pública; con el Mac bloqueado,
+   el panel pide un desafío, el iPhone lo firma con Face ID y el Mac lo comprueba antes de escribir la contraseña. Safari pide que Face ID
+   empiece con el toque mismo: por eso el desafío (y las opciones del alta) se piden antes, apenas aparece el botón. */
+var FK="botonera.faceid";
+var F={id:"",t:0,modo:"",reto:null,retoP:false,retoF:0,alta:null,altaP:false,altaF:0,env:false,hasta:0,err:"",html:""};
+try{F.id=localStorage.getItem(FK)||"";}catch(e){}
+function b64u(b){var a=new Uint8Array(b),s="";for(var i=0;i<a.length;i++){s+=String.fromCharCode(a[i]);}return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+function deB64u(t){t=String(t).replace(/-/g,"+").replace(/_/g,"/");while(t.length%4){t+="=";}var s=atob(t),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++){a[i]=s.charCodeAt(i);}return a;}
+function fPuede(){return !!(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.get)&&location.protocol=="https:";}
+function fMac(){return C.ok&&C.e?C.e.mac:null;}
+/* ¿Este iPhone tiene una llave que el Mac acepta? («*»: la tiene, pero no se sabe cuál). Recién creada, todavía no viene en la lista del Mac: se espera un poco antes de darla por olvidada. */
+function fMia(){var m=fMac(),l=(m&&m.llaves)||[];if(!F.id){return false;}if(Date.now()-F.t<15000){return true;}return F.id=="*"?l.length>0:l.indexOf(F.id)>=0;}
+function fGuardar(id){F.id=id;F.t=Date.now();try{if(id){localStorage.setItem(FK,id);}else{localStorage.removeItem(FK);}}catch(x){}}
+function fAplicar(){var m=fMac(),modo="";if(m&&F.id&&!fMia()){fGuardar("");}
+if(m&&fPuede()&&!document.hidden){if(fMia()&&m.bloqueado){modo=m.desbloqueo=="listo"?"desb":(m.desbloqueo=="revisar"?"rev":"");}else if(!fMia()&&m.altaFaceID){modo="alta";}}
+if(modo!=F.modo){F.modo=modo;F.err="";F.retoF=0;F.altaF=0;}if(modo!="desb"){F.reto=null;}if(!m||!m.altaFaceID){F.alta=null;}
+var ahora=Date.now();if(modo=="desb"&&!F.env&&(!F.reto||ahora-F.reto.t>240000)&&ahora-F.retoF>10000){fReto();}
+if(m&&m.altaFaceID&&fPuede()&&!fMia()&&(!F.alta||ahora-F.alta.t>240000)&&ahora-F.altaF>10000){fAlta();}
+fPintar();if($("ajustes").className=="open"){fInfo();}}
+function fPintar(){var b=$("fid");if(!F.modo){b.className="";return;}var ocupado=F.env||Date.now()<F.hasta,t,listo;
+if(F.modo=="alta"){t="Activar el desbloqueo con Face ID";listo=!!F.alta;}else{t=ocupado?"Desbloqueando…":"Desbloquear el Mac";listo=F.modo=="desb"&&!!F.reto;}
+var h=svg("faceid")+"<span>"+esc(t)+"</span>";if(h!=F.html){F.html=h;b.innerHTML=h;}b.className="on"+(F.modo=="rev"?" gr":"")+(ocupado||!listo?" es":"");}
+function fReto(){if(F.retoP){return;}F.retoP=true;pedir("GET","/api/desbloqueo/reto",null,function(st,j){F.retoP=false;if(st==200&&j&&j.ok&&j.reto){F.reto={reto:j.reto,rpId:j.rpId,llaves:j.llaves||[],t:Date.now()};F.err="";}else{F.reto=null;F.err=(j&&j.error)||"No llegó al Mac. Revisa la Wi-Fi.";F.retoF=Date.now();}fPintar();},8000);}
+function fAlta(){if(F.altaP){return;}F.altaP=true;pedir("GET","/api/desbloqueo/alta",null,function(st,j){F.altaP=false;if(st==200&&j&&j.ok&&j.reto){F.alta={o:j,t:Date.now()};F.err="";}else{F.alta=null;F.err=(j&&j.error)||"No llegó al Mac. Revisa la Wi-Fi.";F.altaF=Date.now();}fPintar();if($("ajustes").className=="open"){fInfo();}},8000);}
+/* Lo que no funcionó: se muestra y queda anotado en el registro del Mac (sirve para ver qué dice Safari) */
+function fFalla(x,que){var n=(x&&x.name)||"Error",t;if(n=="NotAllowedError"){t=que=="alta"?"Cancelado: no se creó la llave.":"Cancelado (o este iPhone ya no tiene la llave del Mac).";}else if(n=="SecurityError"){t="Safari no deja usar Face ID con el nombre de este Mac.";}else{t="Face ID no funcionó ("+n+").";}
+toast(t,5000,true);pedir("POST","/api/error",{m:"Face ID ("+que+"): "+n+": "+String((x&&x.message)||"").slice(0,200),ua:navigator.userAgent},function(){},5000);fAplicar();}
+/* El toque llama a Face ID enseguida (sin esperar al Mac): si el desafío no está listo, avisa y lo pide */
+function fDesbloquear(){if(F.modo=="rev"){toast("Desbloquear con Face ID está en pausa: en el Mac falta algo. Desbloquéalo con tu contraseña y revisa Escudero › «Desbloquear el Mac».",6000,true);return;}
+if(F.env||Date.now()<F.hasta){return;}var r=F.reto;if(!r||Date.now()-r.t>240000){F.reto=null;toast(F.err||"Un momento: preparando el pedido al Mac…",0,!!F.err);F.retoF=0;fReto();return;}
+F.reto=null;F.env=true;fPintar();var pk={challenge:deB64u(r.reto),rpId:r.rpId,allowCredentials:[],userVerification:"required",timeout:60000};
+for(var i=0;i<r.llaves.length;i++){pk.allowCredentials.push({type:"public-key",id:deB64u(r.llaves[i]),transports:["internal"]});}
+var p;try{p=navigator.credentials.get({publicKey:pk});}catch(x){F.env=false;fFalla(x,"desbloquear");return;}
+p.then(function(c){var a=c.response,id=b64u(c.rawId);pedir("POST","/api/desbloqueo",{id:id,cliente:b64u(a.clientDataJSON),autenticador:b64u(a.authenticatorData),firma:b64u(a.signature)},function(st,j){F.env=false;
+if(st==200&&j&&j.ok){fGuardar(id);F.hasta=Date.now()+10000;setTimeout(fAplicar,10100);toast(j.mensaje||"Desbloqueando el Mac…",2500);}else{toast((j&&j.error)||"No llegó al Mac. Revisa la Wi-Fi.",0,true);}fAplicar();},15000);},function(x){F.env=false;fFalla(x,"desbloquear");});}
+function fActivar(){var m=fMac();if(!fPuede()){toast(window.PublicKeyCredential?"Funciona solo con la conexión cifrada.":"Este iPhone no puede: necesita iOS 14 o más nuevo, con Face ID o Touch ID.",5000,true);return;}
+if(!m){toast("Sin conexión con el Mac.",0,true);return;}if(fMia()){toast("Este iPhone ya tiene su llave.");return;}
+if(!m.altaFaceID){toast("Primero, en el Mac: abre Escudero desde Spotlight y toca «Activar…» en «Desbloquear el Mac».",6000,true);return;}
+var a=F.alta;if(!a||Date.now()-a.t>240000){F.alta=null;toast(F.err||"Un momento: preparando…",0,!!F.err);F.altaF=0;fAlta();return;}F.alta=null;
+var o=a.o,pk={challenge:deB64u(o.reto),rp:{id:o.rp.id,name:o.rp.name},user:{id:deB64u(o.usuario.id),name:o.usuario.nombre,displayName:o.usuario.visible},pubKeyCredParams:[{type:"public-key",alg:-7}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"preferred",requireResidentKey:false},attestation:"none",timeout:120000,excludeCredentials:[]};
+for(var i=0;i<(o.excluir||[]).length;i++){pk.excludeCredentials.push({type:"public-key",id:deB64u(o.excluir[i]),transports:["internal"]});}
+var p;try{p=navigator.credentials.create({publicKey:pk});}catch(x){fFalla(x,"alta");return;}
+p.then(function(c){var id=b64u(c.rawId),r=c.response;pedir("POST","/api/desbloqueo/alta",{id:id,cliente:b64u(r.clientDataJSON),atestacion:b64u(r.attestationObject),nombre:nombreEquipo()},function(st,j){if(st==200&&j&&j.ok){fGuardar(id);toast(j.mensaje||"Listo",3500);}else{toast((j&&j.error)||"No llegó al Mac. Revisa la Wi-Fi.",0,true);}fAplicar();},15000);},
+function(x){if(x&&x.name=="InvalidStateError"){pedir("POST","/api/desbloqueo/alta",{ya:true},function(st,j){fGuardar("*");toast((j&&j.mensaje)||"Este iPhone ya tenía su llave: listo.",3500);fAplicar();},8000);return;}fFalla(x,"alta");});}
+function fInfo(){var m=fMac(),t,b=true,on=false;if(!window.PublicKeyCredential){t="Este iPhone no puede: necesita iOS 14 o más nuevo, con Face ID o Touch ID.";b=false;}else if(location.protocol!="https:"){t="Funciona solo con la conexión cifrada.";b=false;}else if(!m){t="Sin conexión con el Mac.";b=false;}
+else if(fMia()){b=false;t=m.desbloqueo=="listo"?"Activo en este iPhone: con el Mac bloqueado, toca «Desbloquear el Mac» (abajo).":(m.desbloqueo=="revisar"?"En pausa: en el Mac falta algo. Abre Escudero y revisa «Desbloquear el Mac».":"Apagado en el Mac.");}
+else if(m.altaFaceID){t="El Mac está esperando: toca Activar y confirma con Face ID.";on=true;}else{t="Primero, en el Mac: abre Escudero desde Spotlight y toca «Activar…» en «Desbloquear el Mac». Después, Activar aquí.";}
+$("finfo").textContent=t;var v=$("factivar");v.style.display=b?"flex":"none";v.className="db"+(on?" on":"");}
+$("fid").addEventListener("click",function(){if(F.modo=="alta"){fActivar();}else if(F.modo){fDesbloquear();}},false);
+/* Ajustes (tocar la chispa) */
+function pick(a,val){var b=document.querySelectorAll(".db["+a+"]");for(var i=0;i<b.length;i++){b[i].className="db"+(b[i].getAttribute(a)==val?" on":"");}}
+$("who").addEventListener("click",function(){pick("data-r",String(C.r));pick("data-a",C.clawdOn?"1":"0");pick("data-p",D.on?"1":"0");dInfo();var seg=location.protocol=="https:";$("ainfo").textContent=((C.e&&C.ok)?"Conectado a "+C.e.mac.nombre:"Sin conexión con el Mac")+(seg?" · conexión cifrada":" · conexión sin cifrar");$("cifrar").style.display=seg?"none":"flex";fInfo();$("ajustes").className="open";},false);
+$("ajustes").addEventListener("click",function(e){if(e.target==$("ajustes")){$("ajustes").className="";return;}var b=e.target.closest?e.target.closest(".db"):null;if(!b){return;}if(b.id=="cerrar"){$("ajustes").className="";return;}if(b.id=="olvidar"){$("ajustes").className="";pedirCodigo();return;}if(b.id=="recargar"){location.reload();return;}if(b.id=="factivar"){fActivar();return;}var cp=b.getAttribute("data-p");if(cp){dCambiar(cp=="1");return;}var ca=b.getAttribute("data-a");if(ca){C.clawdOn=ca=="1";try{localStorage.setItem(AK,ca);}catch(x){}pick("data-a",ca);pintarClawd();return;}var r=b.getAttribute("data-r");if(r){C.r=+r;try{localStorage.setItem(NF,r);}catch(x){}pick("data-r",r);C.t="app";show();}},false);
+
+/* Reloj, posición de la canción, y volver a conectar al despertar el iPhone */
+function clk(){var n=new Date();$("clk").textContent=("0"+n.getHours()).slice(-2)+":"+("0"+n.getMinutes()).slice(-2);}
+clk();setInterval(function(){clk();if(C.e&&C.ok){banda();if(C.t=="cl"){C.tick=(C.tick||0)+1;rCl();}}},15000);
+setInterval(tickMusica,500);
+window.addEventListener("resize",function(){var l=$("tl");if(l){verActual(l);}if(C.t=="dock"){rDock();}else if(C.t=="at"){rAt();}},false);
+document.addEventListener("visibilitychange",function(){dAplicar();fAplicar();if(!document.hidden&&llave&&$("par").className!="on"){C.v=0;iniciar();}},false);
+show();
+if(llave){iniciar();}
+else if(QR&&ENINICIO){emparejarQR();}
+else if(QR){pedirCodigo();$("ini").className="scr on";}
+else{pedirCodigo();}
+})();
+</script>
+</body>
+</html>
