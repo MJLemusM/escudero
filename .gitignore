@@ -6,5 +6,5 @@ clawd/
 *.gif
 # …salvo la demostración del README.
 !docs/*.gif
-# Videos y textos para difundir Escudero: quedan solo en este Mac.
+# La versión para descargar, y los videos y textos para difundir Escudero: quedan solo en este Mac.
 lanzamiento/

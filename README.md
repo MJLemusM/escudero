@@ -36,12 +36,24 @@ There's more:
 
 ## Requirements
 
-- A Mac with **macOS 14 Sonoma or later**. It was developed on Apple silicon and also builds for Intel, which hasn't been tested.
-- The **Command Line Tools** for Xcode, which provide `swiftc`. Install them with `xcode-select --install`. You don't need the full Xcode.
+- A Mac with **macOS 14 Sonoma or later**, with Apple silicon or Intel. It was developed on Apple silicon. The Intel version has only been tried through Rosetta.
+- Only to build it from source: the **Command Line Tools** for Xcode, which provide `swiftc`. Install them with `xcode-select --install`. You don't need the full Xcode.
 - An **iPhone with iOS 12 or later**, on the same Wi‑Fi as the Mac. Face ID unlock needs iOS 14 or later and an iPhone with Face ID.
 - Optional: [Claude Code](https://claude.com/claude-code) for the Claude tab, and the Claude desktop app to open sessions from the iPhone.
 
 ## Install
+
+Download the app, or build it from source. You get the same app either way.
+
+### Download the app
+
+1. Download the Escudero zip file from the [latest release](https://github.com/MJLemusM/escudero/releases/latest). If your browser doesn't unzip it, double-click it.
+2. Drag **Escudero** to your **Applications** folder.
+3. Open it. The first time, macOS won't open it, because Escudero isn't notarized by Apple: that needs a paid developer account. Close the message without moving the app to the Trash. Then go to **System Settings › Privacy & Security**, and under **Security** click **Open Anyway** and enter your password. You only do this once. [Apple's guide](https://support.apple.com/guide/mac-help/mh40616/mac) shows the steps for each version of macOS.
+
+Each release is signed with the same certificate, so macOS keeps Escudero's permissions when you install a newer version over it. The release page lists the SHA-256 checksum of the zip file.
+
+### Build it from source
 
 ```bash
 git clone https://github.com/MJLemusM/escudero.git
@@ -53,8 +65,6 @@ cd escudero
 - `./construir.sh certificado` runs only once. It creates a code-signing certificate on your Mac, in a keychain of its own, so macOS recognizes the app as the same one after every rebuild and doesn't ask for its permissions again. This doesn't touch your login keychain or ask for your password.
 - `./construir.sh` builds the app and installs it in `~/Applications/Botonera.app`. In the Finder and in Spotlight it shows up as **Escudero**. Run it again after every update (`git pull`).
 
-Then open **Escudero** from Spotlight. It lives in the menu bar as a small leaf. If you can't see the leaf (the notch can hide it), open Escudero again from Spotlight: its window has the same options.
-
 ### Install it with an AI agent
 
 If you use an AI coding agent such as Claude Code, Codex, Cursor or Gemini CLI, you can ask it:
@@ -62,6 +72,10 @@ If you use an AI coding agent such as Claude Code, Codex, Cursor or Gemini CLI, 
 > Install Escudero from https://github.com/MJLemusM/escudero, following its AGENTS.md.
 
 [`AGENTS.md`](AGENTS.md) tells the agent what it can do for you (build and install) and what only you can do: the macOS permissions, pairing your iPhone and your password. It also explains how to change and test the code safely.
+
+### Open it
+
+Open **Escudero** from Spotlight or your Applications folder. It lives in the menu bar as a small leaf. If you can't see the leaf (the notch can hide it), open Escudero again: its window has the same options.
 
 ### Permissions on the Mac
 
@@ -115,7 +129,7 @@ No camera? In Safari, open the address shown in the window and type the 6-digit 
 ## Command-line options
 
 These are mostly for development. Run them from the installed app:
-`~/Applications/Botonera.app/Contents/MacOS/Botonera`
+`~/Applications/Botonera.app/Contents/MacOS/Botonera`, or `/Applications/Botonera.app/Contents/MacOS/Botonera` if you downloaded it.
 
 | Option | What it does |
 |---|---|
@@ -143,10 +157,10 @@ The pairing code and the QR link appear in the log it prints.
 
 | What | Where |
 |---|---|
-| The app | `~/Applications/Botonera.app` (shown as Escudero) |
+| The app | `~/Applications/Botonera.app` if you built it, `/Applications/Botonera.app` if you downloaded it. Both show up as Escudero. |
 | Panel, buttons, certificates, paired iPhones | `~/Library/Application Support/Botonera/` |
 | Log | `~/Library/Logs/Botonera.log` |
-| Code-signing certificate | `~/Library/Keychains/botonera-firma.keychain-db` |
+| Code-signing certificate (only if you built it) | `~/Library/Keychains/botonera-firma.keychain-db` |
 | Face ID unlock password | Login keychain, item «Escudero: desbloquear el Mac» |
 
 Escudero was first called Botonera. The file names, the bundle id (`local.botonera`) and the data folder keep the old name, because macOS permissions, the login item, the certificate and the paired iPhones depend on them.
@@ -154,8 +168,8 @@ Escudero was first called Botonera. The file names, the bundle id (`local.botone
 ### Uninstall
 
 1. If you used Face ID unlock, click **Apagar…** in Escudero's window. Untick «Abrir Escudero al iniciar sesión en el Mac», then quit Escudero.
-2. Delete `~/Applications/Botonera.app`, `~/Library/Application Support/Botonera` and `~/Library/Logs/Botonera.log`.
-3. Delete the signing keychain:
+2. Delete the app (Escudero, in your Applications folder or in `~/Applications`), `~/Library/Application Support/Botonera` and `~/Library/Logs/Botonera.log`.
+3. If you built it from source, delete the signing keychain:
    ```bash
    security delete-keychain ~/Library/Keychains/botonera-firma.keychain-db
    ```
@@ -176,7 +190,7 @@ Escudero was first called Botonera. The file names, the bundle id (`local.botone
 ## Limitations
 
 - The interface is in Spanish only.
-- It has been tested on macOS 27 on Apple silicon, with an iPhone 6 (iOS 12), an iPhone 13 Pro, and the iOS Simulator. iPad and Intel Macs haven't been tested.
+- It has been tested on macOS 27 on Apple silicon, with an iPhone 6 (iOS 12), an iPhone 13 Pro, and the iOS Simulator. iPad and Intel Macs haven't been tested: the Intel version has only run through Rosetta.
 
 ## Credits
 
@@ -204,7 +218,10 @@ The code is under the [MIT License](LICENSE). The optional Clawd animations keep
 - **Claude:** tus sesiones de Claude Code: cuál trabaja, cuál te necesita y qué está haciendo. Con un toque abres una en la app de Claude.
 - **Desbloqueo con Face ID** (opcional), y la pantalla del iPhone se queda encendida mientras usas el Mac.
 
-**Instalación:** necesitas macOS 14 o posterior, las herramientas de línea de comandos de Xcode (`xcode-select --install`) y un iPhone con iOS 12 o posterior en la misma Wi‑Fi.
+**Instalación:** necesitas macOS 14 o posterior (Apple silicon o Intel) y un iPhone con iOS 12 o posterior en la misma Wi‑Fi.
+
+- **Descárgala** desde la [última versión](https://github.com/MJLemusM/escudero/releases/latest) y arrastra Escudero a Aplicaciones. La primera vez macOS no la abre, porque Apple no la ha notarizado (eso exige la cuenta pagada de desarrollador). Cierra el aviso sin mandarla a la Papelera y, en Configuración del Sistema › Privacidad y seguridad › Seguridad, elige «Abrir de todos modos». Se hace una sola vez ([guía de Apple](https://support.apple.com/guide/mac-help/mh40616/mac)).
+- **O compílala** con las herramientas de línea de comandos de Xcode (`xcode-select --install`):
 
 ```bash
 git clone https://github.com/MJLemusM/escudero.git

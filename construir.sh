@@ -10,12 +10,15 @@
 #   ./construir.sh sin-instalar  compila y firma, pero no instala (para probar)
 #   ./construir.sh certificado   crea, una sola vez, el certificado de firma local
 #   ./construir.sh icono         vuelve a dibujar el ícono del Mac y el del iPhone (Icono/icono.swift)
+#   ./construir.sh descargable   arma la versión para descargar (Apple silicon e Intel) en lanzamiento/
 #
 # Con el certificado local macOS reconoce la app como la misma después de cada
 # recompilación y no vuelve a pedir el permiso de Accesibilidad. El certificado vive en
 # un llavero aparte, solo para esto (~/Library/Keychains/botonera-firma.keychain-db):
 # no toca el llavero de inicio de sesión ni pide tu contraseña. Su clave, al azar, queda
 # en ~/Library/Application Support/Botonera/firma.clave (solo tu usuario la puede leer).
+# Las versiones para descargar también se firman con él: si lo borras, quienes las usen tendrán
+# que volver a dar los permisos al actualizar.
 # Para borrarlo: security delete-keychain ~/Library/Keychains/botonera-firma.keychain-db
 set -euo pipefail
 cd "${0:A:h}"
@@ -25,8 +28,10 @@ DESTINO="$HOME/Applications/Botonera.app"
 FIRMA="Botonera (firma local)"
 LLAVERO="$HOME/Library/Keychains/botonera-firma.keychain-db"
 CLAVE="$DATOS/firma.clave"
-# Para el procesador de este Mac: arm64 (Apple silicon) o x86_64 (Intel).
-OBJETIVO="$(uname -m)-apple-macos14.0"
+# La versión mínima de macOS (la misma que LSMinimumSystemVersion en Info.plist) y el procesador
+# de este Mac: arm64 (Apple silicon) o x86_64 (Intel).
+MINIMO="14.0"
+OBJETIVO="$(uname -m)-apple-macos$MINIMO"
 
 TEMPORAL=""
 LLAVERO_A_MEDIAS=0
@@ -117,10 +122,61 @@ firmar() {
   fi
 }
 
+# Copia al paquete .app lo que acompaña al ejecutable: Info.plist, el panel, los botones, los
+# íconos, el nombre que se ve (es.lproj) y la licencia.
+copiar_al_paquete() {
+  cp Info.plist "$1/Contents/Info.plist"
+  cp Recursos/panel.html Recursos/cifrado.html Recursos/botones.json "$1/Contents/Resources/"
+  cp -X Recursos/AppIcon.icns Recursos/icono-iphone.png "$1/Contents/Resources/"
+  cp -R -X Recursos/es.lproj "$1/Contents/Resources/"
+  cp -X LICENSE "$1/Contents/Resources/LICENSE.txt"
+}
+
+# La versión para descargar desde GitHub: un solo ejecutable para Apple silicon e Intel, firmado
+# con el certificado local, en lanzamiento/Escudero-<versión>.zip con su huella SHA-256. No instala
+# nada. Cada versión debe firmarse con el mismo certificado: así macOS reconoce la nueva como la
+# misma app y conserva sus permisos. Sin la notarización de Apple, que exige la cuenta pagada de
+# desarrollador, macOS la bloquea la primera vez y se abre desde Configuración del Sistema ›
+# Privacidad y seguridad › «Abrir de todos modos» (ver el README).
+armar_descargable() {
+  if [[ ! -f "$LLAVERO" || ! -f "$CLAVE" ]]; then
+    echo "La versión para descargar se firma con el certificado local. Créalo una vez con:" >&2
+    echo "  ./construir.sh certificado" >&2
+    return 1
+  fi
+  if [[ -n "$(git status --porcelain -- Fuentes Recursos Info.plist LICENSE 2>/dev/null || true)" ]]; then
+    echo "Ojo: Fuentes, Recursos, Info.plist o LICENSE tienen cambios sin commit." >&2
+  fi
+  local version obra app zip arq
+  version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Info.plist)
+  obra="$HOME/Library/Caches/local.botonera/descargable"
+  app="$obra/Botonera.app"
+  rm -rf "$obra"
+  mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+  for arq in arm64 x86_64; do
+    echo "Compilando para $arq…"
+    swiftc -swift-version 5 -O -target "$arq-apple-macos$MINIMO" -o "$obra/Botonera-$arq" Fuentes/*.swift
+  done
+  lipo -create -output "$app/Contents/MacOS/Botonera" "$obra/Botonera-arm64" "$obra/Botonera-x86_64"
+  rm -f "$obra/Botonera-arm64" "$obra/Botonera-x86_64"
+  copiar_al_paquete "$app"
+  firmar "$app"
+  codesign --verify --strict "$app"
+  mkdir -p lanzamiento
+  zip="lanzamiento/Escudero-$version.zip"
+  rm -f "$zip" "$zip.sha256"
+  # Sin atributos extendidos ni marca de cuarentena: el zip lleva solo el paquete firmado.
+  ditto -c -k --norsrc --noextattr --noqtn --keepParent "$app" "$zip"
+  (cd lanzamiento && shasum -a 256 "Escudero-$version.zip" > "Escudero-$version.zip.sha256")
+  echo "Versión para descargar: $zip ($(lipo -archs "$app/Contents/MacOS/Botonera"))"
+  echo "  SHA-256: $(cut -d' ' -f1 "$zip.sha256")"
+}
+
 case "${1:-}" in
   recursos) copiar_recursos; exit 0 ;;
   certificado) crear_certificado; exit 0 ;;
   icono) hacer_icono; exit 0 ;;
+  descargable) armar_descargable; exit 0 ;;
 esac
 
 # Se arma fuera de Documentos: iCloud Drive marca las carpetas de ahí y codesign las rechaza.
@@ -130,10 +186,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 swiftc -swift-version 5 -O -target "$OBJETIVO" \
   -o "$APP/Contents/MacOS/Botonera" Fuentes/*.swift
-cp Info.plist "$APP/Contents/Info.plist"
-cp Recursos/panel.html Recursos/cifrado.html Recursos/botones.json "$APP/Contents/Resources/"
-cp -X Recursos/AppIcon.icns Recursos/icono-iphone.png "$APP/Contents/Resources/"
-cp -R -X Recursos/es.lproj "$APP/Contents/Resources/"
+copiar_al_paquete "$APP"
 firmar "$APP"
 
 if [[ "${1:-}" != "sin-instalar" ]]; then

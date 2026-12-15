@@ -15,6 +15,8 @@ Escudero was first called Botonera. The app bundle (`Botonera.app`), the bundle 
 
 ## Installing Escudero for someone
 
+Building from source needs Apple's Command Line Tools. If the person prefers not to install them, they can [download the app](README.md#download-the-app) instead. Then only the steps that the person does remain.
+
 **You can do these steps:**
 
 1. Check the requirements: macOS 14 or later (`sw_vers`) and `swiftc` (`xcode-select -p`). If the Command Line Tools are missing, run `xcode-select --install`: it opens an Apple dialog that the person accepts.
@@ -31,6 +33,7 @@ Escudero was first called Botonera. The app bundle (`Botonera.app`), the bundle 
 
 **Only the person can do these steps.** Explain them and wait. Don't click, script or work around them:
 
+- If they downloaded the app: open it the first time through System Settings › Privacy & Security › Open Anyway, with their password.
 - Turn Escudero on in System Settings › Privacy & Security › Accessibility, and answer the macOS prompts for Automation and the firewall.
 - Pair the iPhone: choose «Emparejar un iPhone…» in Escudero's menu, scan the QR code, install and trust the «Botonera» certificate profile, and add the panel to the Home Screen. The README explains it in [Pair your iPhone](README.md#pair-your-iphone).
 - Turn on Face ID unlock, if they want it. They type their Mac password in Escudero's own dialog.
@@ -49,6 +52,7 @@ Escudero was first called Botonera. The app bundle (`Botonera.app`), the bundle 
 |---|---|
 | `./construir.sh sin-instalar` | Builds and signs without installing, into `~/Library/Caches/local.botonera/Botonera.app`. |
 | `./construir.sh` | Builds, signs and installs. Restart the running app afterwards. |
+| `./construir.sh descargable` | Builds the downloadable version: one app for Apple silicon and Intel, signed with the local certificate, in `lanzamiento/Escudero-<version>.zip` with its SHA-256. `lanzamiento/` isn't in git. Publishing a release is up to the maintainer. |
 | `./construir.sh recursos` | Copies only `panel.html` and `botones.json`. The running app reloads them, and the iPhone reloads the panel by itself. |
 
 There are no unit tests. Check changes with a test copy in **test mode**:
