@@ -4,3 +4,7 @@
 # Animaciones de Clawd (AGPL-3.0): se bajan aparte con ./traer-clawd.sh, nunca van al repositorio.
 clawd/
 *.gif
+# …salvo la demostración del README.
+!docs/*.gif
+# Videos y textos para difundir Escudero: quedan solo en este Mac.
+lanzamiento/

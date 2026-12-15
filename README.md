@@ -6,7 +6,9 @@ Escudero is a small native macOS app. It serves a touch panel over your home Wi�
 
 No App Store, no Xcode project, no dependencies: about 6,700 lines of Swift and one HTML file, built with a single script.
 
-![The App tab with Safari in front: its open tabs on the left, Safari's shortcuts on the right](docs/app.png)
+![Demo: the panel changes its buttons for Safari, Finder, Music and VS Code, shows the Claude Code sessions and the system controls, and unlocks the Mac with Face ID](docs/demo.gif)
+
+<sub>Recorded in the iOS Simulator with sample data.</sub>
 
 > The interface is in Spanish. · **[Resumen en español ↓](#resumen-en-español)**
 
@@ -52,6 +54,14 @@ cd escudero
 - `./construir.sh` builds the app and installs it in `~/Applications/Botonera.app`. In the Finder and in Spotlight it shows up as **Escudero**. Run it again after every update (`git pull`).
 
 Then open **Escudero** from Spotlight. It lives in the menu bar as a small leaf. If you can't see the leaf (the notch can hide it), open Escudero again from Spotlight: its window has the same options.
+
+### Install it with an AI agent
+
+If you use an AI coding agent such as Claude Code, Codex, Cursor or Gemini CLI, you can ask it:
+
+> Install Escudero from https://github.com/MJLemusM/escudero, following its AGENTS.md.
+
+[`AGENTS.md`](AGENTS.md) tells the agent what it can do for you (build and install) and what only you can do: the macOS permissions, pairing your iPhone and your password. It also explains how to change and test the code safely.
 
 ### Permissions on the Mac
 
@@ -210,6 +220,8 @@ Después:
 3. Elige **Emparejar un iPhone…** y escanea el QR con la cámara del iPhone.
 4. La página te guía para instalar el certificado.
 5. Agrega el panel a la pantalla de inicio y ábrelo desde ese ícono: se empareja solo.
+
+**Con una IA:** si usas un agente de programación como Claude Code, Codex o Cursor, pídele «Instala Escudero desde https://github.com/MJLemusM/escudero siguiendo su AGENTS.md». La IA lo compila e instala; los permisos del Mac, el emparejamiento del iPhone y tu contraseña quedan en tus manos.
 
 Los detalles están más arriba, en [Install](#install), [Pair your iPhone](#pair-your-iphone) y [Face ID unlock](#face-id-unlock-optional).
 
