@@ -3,7 +3,7 @@
 #
 # Escudero se llamaba «Botonera». El archivo, el identificador (local.botonera) y la carpeta de
 # datos siguen con el nombre viejo: de ellos dependen los permisos de macOS, el ítem de inicio,
-# el certificado y los iPhones emparejados. El nombre que se ve sale de Recursos/es.lproj.
+# el certificado y los iPhones emparejados. El nombre que se ve sale de Recursos/es.lproj y en.lproj.
 #
 #   ./construir.sh               compila, firma, instala y copia el panel y los botones
 #   ./construir.sh recursos      solo copia el panel y los botones, sin recompilar
@@ -123,12 +123,12 @@ firmar() {
 }
 
 # Copia al paquete .app lo que acompaña al ejecutable: Info.plist, el panel, los botones, los
-# íconos, el nombre que se ve (es.lproj) y la licencia.
+# íconos, el nombre que se ve (es.lproj y en.lproj) y la licencia.
 copiar_al_paquete() {
   cp Info.plist "$1/Contents/Info.plist"
   cp Recursos/panel.html Recursos/cifrado.html Recursos/botones.json "$1/Contents/Resources/"
   cp -X Recursos/AppIcon.icns Recursos/icono-iphone.png "$1/Contents/Resources/"
-  cp -R -X Recursos/es.lproj "$1/Contents/Resources/"
+  cp -R -X Recursos/es.lproj Recursos/en.lproj "$1/Contents/Resources/"
   cp -X LICENSE "$1/Contents/Resources/LICENSE.txt"
 }
 

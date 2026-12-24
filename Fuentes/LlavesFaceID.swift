@@ -139,8 +139,7 @@ final class LlavesFaceID {
         bloqueo.lock()
         defer { bloqueo.unlock() }
         guard Date() < altaHasta else {
-            return .failure(Falla(texto: "Primero, en el Mac: abre Escudero desde Spotlight y toca «Activar…» "
-                                       + "en «Desbloquear el Mac».",
+            return .failure(Falla(texto: Textos.primeroActivar,
                                   detalle: "pidió crear la llave sin la espera abierta en el Mac", estado: 409))
         }
         if usuario.isEmpty {
@@ -160,7 +159,7 @@ final class LlavesFaceID {
         guard let id = (o["id"] as? String).flatMap(LlavesFaceID.desB64u), !id.isEmpty, id.count <= 1023,
               let cliente = (o["cliente"] as? String).flatMap(LlavesFaceID.desB64u), cliente.count < 4096,
               let atestacion = (o["atestacion"] as? String).flatMap(LlavesFaceID.desB64u), atestacion.count < 8192 else {
-            return .failure(Falla(texto: "Pedido inválido.", detalle: "pedido inválido", estado: 400))
+            return .failure(Falla(texto: Textos.pedidoInvalido, detalle: "pedido inválido", estado: 400))
         }
         if let f = revisarCliente(cliente, tipo: "webauthn.create", reto: .alta, dispositivo: dispositivo) {
             return .failure(f)
@@ -174,13 +173,16 @@ final class LlavesFaceID {
             guard let cose = datos.clave else { throw LectorCBOR.Falla.invalido }
             clave = try LlavesFaceID.claveP256(cose)
         } catch {
-            return .failure(malo("la llave no se pudo leer (\(error))", texto: "El iPhone mandó una llave que el Mac no entiende."))
+            return .failure(malo("la llave no se pudo leer (\(error))",
+                                 texto: T("El iPhone mandó una llave que el Mac no entiende.",
+                                          "The iPhone sent a key the Mac doesn’t understand.")))
         }
         guard datos.rpIdHash == Data(SHA256.hash(data: Data(rpId.utf8))) else {
             return .failure(malo("la llave es para otro nombre (RP ID)"))
         }
         guard datos.presencia, datos.verificado else {
-            return .failure(malo("sin Face ID (UV)", texto: "La llave se creó sin Face ID: vuelve a intentarlo."))
+            return .failure(malo("sin Face ID (UV)", texto: T("La llave se creó sin Face ID: vuelve a intentarlo.",
+                                                               "The key was created without Face ID: try again.")))
         }
         guard datos.credencial == id else { return .failure(malo("el identificador no coincide")) }
         let idTexto = LlavesFaceID.b64u(id)
@@ -188,7 +190,8 @@ final class LlavesFaceID {
         bloqueo.lock()
         guard Date() < altaHasta else {
             bloqueo.unlock()
-            return .failure(Falla(texto: "En el Mac se cerró la espera: vuelve a tocar «Activar…» allí.",
+            return .failure(Falla(texto: T("En el Mac se cerró la espera: vuelve a tocar «Activar…» allí.",
+                                           "The Mac stopped waiting: click “Turn On…” there again."),
                                   detalle: "la espera del Mac se cerró antes de terminar", estado: 409))
         }
         llaves.removeAll { $0.id == idTexto }
@@ -215,7 +218,7 @@ final class LlavesFaceID {
               let cliente = (o["cliente"] as? String).flatMap(LlavesFaceID.desB64u), cliente.count < 4096,
               let autenticador = (o["autenticador"] as? String).flatMap(LlavesFaceID.desB64u), autenticador.count < 4096,
               let firma = (o["firma"] as? String).flatMap(LlavesFaceID.desB64u), firma.count < 256 else {
-            return .failure(Falla(texto: "Pedido inválido.", detalle: "pedido inválido", estado: 400))
+            return .failure(Falla(texto: Textos.pedidoInvalido, detalle: "pedido inválido", estado: 400))
         }
         bloqueo.lock()
         let pausa = Date() < pausaHasta
@@ -223,7 +226,8 @@ final class LlavesFaceID {
         let llave = llaves.first { $0.id == idTexto }
         bloqueo.unlock()
         if pausa {
-            return .failure(Falla(texto: "Demasiados intentos que no sirvieron: espera un minuto.",
+            return .failure(Falla(texto: T("Demasiados intentos que no sirvieron: espera un minuto.",
+                                           "Too many failed attempts: wait a minute."),
                                   detalle: "en pausa por intentos fallidos", estado: 429))
         }
         // El desafío se gasta antes de mirar la firma: así no sirve dos veces, salga bien o mal.
@@ -232,7 +236,8 @@ final class LlavesFaceID {
         }
         guard let llave else {
             return .failure(contar(malo("llave desconocida",
-                                        texto: "El Mac no conoce la llave de este iPhone: créala en los ajustes del panel.")))
+                                        texto: T("El Mac no conoce la llave de este iPhone: créala en los ajustes del panel.",
+                                                 "The Mac doesn’t know this iPhone’s key: create it in the panel’s settings."))))
         }
         let datos: DatosAutenticador
         do { datos = try DatosAutenticador(autenticador) } catch {
@@ -242,7 +247,7 @@ final class LlavesFaceID {
             return .failure(contar(malo("la firma es para otro nombre (RP ID)")))
         }
         guard datos.presencia, datos.verificado else {
-            return .failure(contar(malo("sin Face ID (UV)", texto: "El iPhone no confirmó con Face ID.")))
+            return .failure(contar(malo("sin Face ID (UV)", texto: T("El iPhone no confirmó con Face ID.", "The iPhone didn’t confirm with Face ID."))))
         }
         guard let crudo = Data(base64Encoded: llave.clave),
               let clave = try? P256.Signing.PublicKey(rawRepresentation: crudo),
@@ -283,18 +288,20 @@ final class LlavesFaceID {
         guard cd["type"] as? String == tipo else { return malo("tipo «\(cd["type"] ?? "?")»") }
         guard let origen = cd["origin"] as? String, origen.lowercased() == self.origen else {
             return malo("página «\(cd["origin"] ?? "?")» (se esperaba \(self.origen))",
-                        texto: "Abre Escudero desde su ícono (la dirección cifrada del Mac) y vuelve a intentarlo.")
+                        texto: T("Abre Escudero desde su ícono (la dirección cifrada del Mac) y vuelve a intentarlo.",
+                                 "Open Escudero from its icon (the Mac’s encrypted address) and try again."))
         }
         if (cd["crossOrigin"] as? Bool) == true { return malo("pedido desde otra página (crossOrigin)") }
         guard let guardado, guardado.tipo == reto, guardado.dispositivo == dispositivo,
               Date().timeIntervalSince(guardado.creado) < LlavesFaceID.vigenciaReto else {
-            return malo("desafío vencido, gastado o de otro iPhone", texto: "El pedido venció: vuelve a intentarlo.")
+            return malo("desafío vencido, gastado o de otro iPhone", texto: T("El pedido venció: vuelve a intentarlo.", "The request expired: try again."))
         }
         return nil
     }
 
-    private func malo(_ detalle: String, texto: String = "El Mac no aceptó la firma de Face ID.") -> Falla {
-        Falla(texto: texto, detalle: detalle, estado: 403)
+    private func malo(_ detalle: String, texto: String? = nil) -> Falla {
+        Falla(texto: texto ?? T("El Mac no aceptó la firma de Face ID.", "The Mac didn’t accept the Face ID signature."),
+              detalle: detalle, estado: 403)
     }
 
     /// Cinco fallas seguidas al desbloquear: un minuto de pausa.

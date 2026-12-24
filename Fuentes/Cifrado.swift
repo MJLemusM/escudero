@@ -27,8 +27,9 @@ enum Cifrado {
     }
 
     struct Falla: Error, CustomStringConvertible {
-        let description: String
-        init(_ texto: String) { description = texto }
+        let es: String, en: String
+        var description: String { T(es, en) }
+        init(_ es: String, _ en: String) { (self.es, self.en) = (es, en) }
     }
 
     static let openssl = URL(fileURLWithPath: "/usr/bin/openssl")
@@ -37,16 +38,19 @@ enum Cifrado {
 
     /// Fuera del hilo principal: crear las claves puede tardar un par de segundos.
     static func preparar(dir: URL, anfitrion: String) -> Result<Listo, Falla> {
-        guard #available(macOS 15.0, *) else { return .failure(Falla("necesita macOS 15 o más nuevo")) }
+        guard #available(macOS 15.0, *) else { return .failure(Falla("necesita macOS 15 o más nuevo", "it needs macOS 15 or later")) }
         let nombre = limpio(anfitrion)
-        guard !nombre.isEmpty else { return .failure(Falla("el nombre del Mac no sirve para un certificado")) }
+        guard !nombre.isEmpty else {
+            return .failure(Falla("el nombre del Mac no sirve para un certificado",
+                                  "the Mac’s name can’t be used in a certificate"))
+        }
         let dominio = nombre == "localhost" ? nombre : "\(nombre).local"     // «localhost»: solo en prueba
         let fm = FileManager.default
         do {
             try fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
             try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
         } catch {
-            return .failure(Falla("no pude crear la carpeta de certificados"))
+            return .failure(Falla("no pude crear la carpeta de certificados", "couldn’t create the certificates folder"))
         }
         let raizPEM = dir.appendingPathComponent("raiz.crt")
         let raizClave = dir.appendingPathComponent("raiz.key")
@@ -74,17 +78,18 @@ enum Cifrado {
         defer { try? fm.removeItem(at: raizClave) }
         if let falla = crearRaiz(dir: dir, nombre: nombre, pem: raizPEM, clave: raizClave) { return .failure(falla) }
         guard let (raiz, raizDER) = certificado(raizPEM) else {
-            return .failure(Falla("no pude leer el certificado raíz"))
+            return .failure(Falla("no pude leer el certificado raíz", "couldn’t read the root certificate"))
         }
         if let falla = crearServidor(dir: dir, dominio: dominio, raizPEM: raizPEM, raizClave: raizClave,
                                      p12: p12, claveP12: claveP12) { return .failure(falla) }
         try? fm.removeItem(at: raizClave)
         guard let clave = try? String(contentsOf: claveP12, encoding: .utf8),
               let identidad = identidad(p12, clave: clave) else {
-            return .failure(Falla("no pude cargar el certificado del servidor"))
+            return .failure(Falla("no pude cargar el certificado del servidor", "couldn’t load the server certificate"))
         }
         guard sirve(identidad, raiz: raiz, dominio: dominio, dentroDe: 0) else {
-            return .failure(Falla("el certificado nuevo no pasó la revisión de macOS"))
+            return .failure(Falla("el certificado nuevo no pasó la revisión de macOS",
+                                  "the new certificate didn’t pass the macOS check"))
         }
         return listo(raiz, raizDER, identidad, nuevo: true)
     }
@@ -127,7 +132,7 @@ enum Cifrado {
             """
         defer { try? FileManager.default.removeItem(at: conf) }
         guard (try? texto.write(to: conf, atomically: true, encoding: .utf8)) != nil else {
-            return Falla("no pude escribir la configuración del certificado")
+            return Falla("no pude escribir la configuración del certificado", "couldn’t write the certificate settings")
         }
         let r = correr(["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "3650", "-sha256",
                         "-config", conf.path, "-extensions", "ext", "-keyout", clave.path, "-out", pem.path])
@@ -154,7 +159,7 @@ enum Cifrado {
 
             """
         guard (try? texto.write(to: conf, atomically: true, encoding: .utf8)) != nil else {
-            return Falla("no pude escribir la configuración del certificado")
+            return Falla("no pude escribir la configuración del certificado", "couldn’t write the certificate settings")
         }
         if let f = correr(["req", "-new", "-newkey", "rsa:2048", "-nodes", "-keyout", clave.path,
                            "-out", pedido.path, "-subj", "/CN=\(dominio)"]) { return f }
@@ -185,11 +190,13 @@ enum Cifrado {
         let errores = Pipe()
         p.standardError = errores
         let lector = LectorTubo(errores)
-        do { try p.run() } catch { return Falla("no pude abrir openssl") }
+        do { try p.run() } catch { return Falla("no pude abrir openssl", "couldn’t open openssl") }
         p.waitUntilExit()
         guard p.terminationReason == .exit, p.terminationStatus == 0 else {
             let detalle = lector.texto(esperando: 2).split(separator: "\n").first.map(String.init) ?? ""
-            return Falla("openssl \(argumentos.first ?? "") falló" + (detalle.isEmpty ? "" : ": \(detalle.prefix(160))"))
+            let resto = detalle.isEmpty ? "" : ": \(detalle.prefix(160))"
+            let orden = argumentos.first ?? ""
+            return Falla("openssl \(orden) falló" + resto, "openssl \(orden) failed" + resto)
         }
         return nil
     }
@@ -262,7 +269,7 @@ final class InfoCifrado {
     private var _listo = false
     private var _raiz: Data?
     private var _nombreRaiz = ""
-    private var _error = ""
+    private var _error: () -> String = { "" }      // se arma al leerlo, en el idioma de ese momento
 
     init(anfitrion: String, puerto: UInt16) {
         self.anfitrion = anfitrion
@@ -272,15 +279,15 @@ final class InfoCifrado {
     var direccion: String { "https://\(anfitrion):\(puerto)" }
 
     func marcarListo(raiz: Data, nombre: String) {
-        bloqueo.lock(); _listo = true; _raiz = raiz; _nombreRaiz = nombre; _error = ""; bloqueo.unlock()
+        bloqueo.lock(); _listo = true; _raiz = raiz; _nombreRaiz = nombre; _error = { "" }; bloqueo.unlock()
     }
 
-    func marcarError(_ texto: String) {
+    func marcarError(_ texto: @autoclosure @escaping () -> String) {
         bloqueo.lock(); _listo = false; _error = texto; bloqueo.unlock()
     }
 
     var listo: Bool { bloqueo.lock(); defer { bloqueo.unlock() }; return _listo }
     var raiz: Data? { bloqueo.lock(); defer { bloqueo.unlock() }; return _raiz }
     var nombreRaiz: String { bloqueo.lock(); defer { bloqueo.unlock() }; return _nombreRaiz }
-    var error: String { bloqueo.lock(); defer { bloqueo.unlock() }; return _error }
+    var error: String { bloqueo.lock(); let texto = _error; bloqueo.unlock(); return texto() }
 }

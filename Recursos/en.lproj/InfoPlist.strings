@@ -1,0 +1,5 @@
+/* Lo mismo que es.lproj/InfoPlist.strings, para los Mac que no están en español. */
+CFBundleDisplayName = "Escudero";
+CFBundleName = "Escudero";
+NSAppleEventsUsageDescription = "Escudero shows on your iPhone your browser’s tabs, what you select in the Finder and the song playing in Music.";
+NSLocalNetworkUsageDescription = "Escudero shows its panel on your iPhone over your home Wi-Fi.";

@@ -22,7 +22,7 @@ final class Emparejamiento {
 
     enum Resultado {
         case llave(String, olvidados: Int)      // olvidados: llaves sin cifrar que se borraron
-        case error(String)
+        case error(String, codigoMalo: Bool = false)     // `codigoMalo`: escribieron otro código (o el QR ya no sirve)
     }
 
     /// Cuánto dura un código (y la ventana): alcanza para instalar el certificado en un iPhone nuevo.
@@ -37,6 +37,7 @@ final class Emparejamiento {
     private var ultimoIntento = Date.distantPast
     private var pausaHasta = Date.distantPast
     private var abierto = false
+    var esperando: Bool { bloqueo.lock(); defer { bloqueo.unlock() }; return abierto }
     /// Se llama en el hilo principal cuando cambia algo (código, lista, emparejado).
     var alCambiar: ((_ recienEmparejado: Bool) -> Void)?
 
@@ -86,11 +87,12 @@ final class Emparejamiento {
         let ahora = Date()
         if !abierto {
             bloqueo.unlock()
-            return .error("En el Mac, abre Escudero (desde Spotlight) y toca «Emparejar un iPhone…».")
+            return .error(T("En el Mac, abre Escudero (desde Spotlight) y toca «Emparejar un iPhone…».",
+                            "On the Mac, open Escudero (from Spotlight) and click “Pair an iPhone…”."))
         }
         if ahora < pausaHasta || ahora.timeIntervalSince(ultimoIntento) < 1 {
             bloqueo.unlock()
-            return .error("Espera unos segundos y vuelve a intentarlo.")
+            return .error(T("Espera unos segundos y vuelve a intentarlo.", "Wait a few seconds and try again."))
         }
         ultimoIntento = ahora
         if ahora.timeIntervalSince(codigoCreado) > Emparejamiento.vigencia { generar() }
@@ -104,8 +106,12 @@ final class Emparejamiento {
             }
             bloqueo.unlock()
             if agotado { avisar(false) }
-            return .error(agotado ? "Demasiados intentos: el Mac muestra un código nuevo. Espera 30 segundos."
-                                  : "Ese código no es. Revisa el que muestra el Mac.")
+            if agotado {
+                return .error(T("Demasiados intentos: el Mac muestra un código nuevo. Espera 30 segundos.",
+                                "Too many attempts: the Mac is showing a new code. Wait 30 seconds."))
+            }
+            return .error(T("Ese código no es. Revisa el que muestra el Mac.",
+                            "That’s not the code. Check the one the Mac is showing."), codigoMalo: true)
         }
         let llave = Emparejamiento.alAzar()
         var olvidados = 0

@@ -24,7 +24,7 @@ enum Teclado {
     ]
 
     private static let simbolos: [String: String] = [
-        "return": "↩", "enter": "⌤", "tab": "⇥", "space": "Espacio", "delete": "⌫", "esc": "Esc",
+        "return": "↩", "enter": "⌤", "tab": "⇥", "delete": "⌫", "esc": "Esc",
         "left": "←", "right": "→", "down": "↓", "up": "↑", "home": "↖", "end": "↘",
         "pageup": "⇞", "pagedown": "⇟",
     ]
@@ -43,7 +43,7 @@ enum Teclado {
             default:
                 guard tecla == nil, let codigo = teclas[parte] else { return nil }
                 tecla = codigo
-                nombreTecla = simbolos[parte] ?? parte.uppercased()
+                nombreTecla = parte == "space" ? T("Espacio", "Space") : simbolos[parte] ?? parte.uppercased()
             }
         }
         guard let tecla else { return nil }

@@ -2,10 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Un Mac que no está en español ni en inglés usa los textos en inglés. -->
 	<key>CFBundleDevelopmentRegion</key>
-	<string>es</string>
-	<!-- El nombre que se ve es «Escudero» (es.lproj/InfoPlist.strings). Aquí sigue «Botonera»,
-	     igual que el archivo, para que macOS muestre el nombre traducido. -->
+	<string>en</string>
+	<!-- El nombre que se ve es «Escudero» (InfoPlist.strings, en es.lproj y en.lproj). Aquí sigue
+	     «Botonera», igual que el archivo, para que macOS muestre el nombre traducido. -->
 	<key>CFBundleDisplayName</key>
 	<string>Botonera</string>
 	<key>CFBundleExecutable</key>
@@ -31,9 +32,9 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Escudero muestra en tu iPhone las pestañas del navegador, lo que seleccionas en el Finder y la canción que suena en Música.</string>
+	<string>Escudero shows on your iPhone your browser’s tabs, what you select in the Finder and the song playing in Music.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Escudero muestra su panel en tu iPhone a través de la Wi-Fi de la casa.</string>
+	<string>Escudero shows its panel on your iPhone over your home Wi-Fi.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 MJLemusM · Licencia MIT</string>
 </dict>

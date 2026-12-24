@@ -6,10 +6,10 @@ Instructions for AI coding agents (Claude Code, Codex, Cursor, Gemini CLI, GitHu
 
 Escudero turns an old iPhone into a Touch Bar–style panel for a Mac. It has two parts:
 
-- **A native macOS app** in Swift (AppKit, Network, Security): about 6,700 lines in `Fuentes/`. [`construir.sh`](construir.sh) builds it with `swiftc`. There is no Xcode project and there are no dependencies.
+- **A native macOS app** in Swift (AppKit, Network, Security): about 7,000 lines in `Fuentes/`. [`construir.sh`](construir.sh) builds it with `swiftc`. There is no Xcode project and there are no dependencies.
 - **A web panel**, the single file [`Recursos/panel.html`](Recursos/panel.html), which the app serves on the local network. The iPhone opens it in Safari and adds it to the Home Screen. No app is installed on the iPhone, only a certificate profile.
 
-The code, its comments, the log and the interface are in Spanish: see the [glossary](#glossary).
+The interface is in Spanish and English. The code, its comments and the log are in Spanish: see the [glossary](#glossary).
 
 Escudero was first called Botonera. The app bundle (`Botonera.app`), the bundle id (`local.botonera`), the data folder, the log and the signing keychain keep that name on purpose: macOS permissions, the login item, the certificate and the paired iPhones depend on them. Don't rename them.
 
@@ -35,7 +35,7 @@ Building from source needs Apple's Command Line Tools. If the person prefers not
 
 - If they downloaded the app: open it the first time through System Settings › Privacy & Security › Open Anyway, with their password.
 - Turn Escudero on in System Settings › Privacy & Security › Accessibility, and answer the macOS prompts for Automation and the firewall.
-- Pair the iPhone: choose «Emparejar un iPhone…» in Escudero's menu, scan the QR code, install and trust the «Botonera» certificate profile, and add the panel to the Home Screen. The README explains it in [Pair your iPhone](README.md#pair-your-iphone).
+- Pair the iPhone: choose “Pair an iPhone…” («Emparejar un iPhone…») in Escudero's menu, scan the QR code, install and trust the «Botonera» certificate profile, and add the panel to the Home Screen. The README explains it in [Pair your iPhone](README.md#pair-your-iphone).
 - Turn on Face ID unlock, if they want it. They type their Mac password in Escudero's own dialog.
 
 ## Rules
@@ -66,8 +66,10 @@ mkdir -p /tmp/escudero-prueba
 
 - `--prueba` shows no menu or windows, listens only on 127.0.0.1 and never runs an action: it sends no keystrokes and no Apple Events, and only logs what it would do.
 - `--datos` is a separate data folder, so the person's pairings, certificates and settings stay untouched. The ports differ from the real ones (8090 and 8443), so both can run at once.
+- `--idioma es` or `--idioma en` sets the language for that run. Without it, the copy uses the language saved in its data folder, or the Mac's.
 - The pairing code and the QR link are printed in the log. Pair with `POST /api/emparejar` and `{"codigo":"…","nombre":"…"}`. The answer's `token` is the key for the `x-botonera` header.
-- With that key, `POST /api/simular` changes the simulation while the copy runs: `{"app":"finder"}`, `{"bloqueado":true}`, `{"enUso":false}`, or `{"desbloqueo":"activar"}` (also `"alta"` and `"apagar"`). The apps you can simulate are `safari`, `chrome`, `finder`, `musica`, `word`, `garageband`, `claude`, `whatsapp`, `vistaprevia`, `powerpoint`, `teams`, `zoom`, `vscode` and `excel`.
+- With that key, `POST /api/simular` changes the simulation while the copy runs: `{"app":"finder"}`, `{"bloqueado":true}`, `{"enUso":false}`, `{"desbloqueo":"activar"}` (also `"alta"` and `"apagar"`), or `{"idioma":"en"}` (also `"es"` and `"automatico"`). The apps you can simulate are `safari`, `chrome`, `finder`, `musica`, `word`, `garageband`, `claude`, `whatsapp`, `vistaprevia`, `powerpoint`, `teams`, `zoom`, `vscode` and `excel`.
+- `--captura-opciones <folder>` and `--captura-emparejar <folder>` draw the Mac's windows as PNG files without showing them. Add `--idioma` to check both languages: the texts have different lengths.
 - `CFFIXED_USER_HOME=<folder>` makes it read Claude Code sessions from `<folder>/.claude` instead of the person's.
 - The iOS Simulator reaches the test copy through `localhost`. In the simulator's Safari, open `http://localhost:8091/cifrado`: it walks you through the certificate as on a real iPhone. Install that certificate only in simulators, never in the Mac's or a browser's trust store. Face ID works in the simulator through Features › Face ID.
 
@@ -77,6 +79,7 @@ mkdir -p /tmp/escudero-prueba
 |---|---|
 | `Fuentes/main.swift` | Start-up, and the options that run and exit (`--iniciar-sesion`, `--revisar-guiones`, `--revisar-red`). |
 | `Fuentes/Base.swift` | Command-line options (`Opciones`), the log (`Registro`), and the state sent to the panel (`EstadoPanel`, `Almacen`). |
+| `Fuentes/Idioma.swift` | The language: `Idioma`, the `T("español", "English")` helper and the texts used in several files (`Textos`). |
 | `Fuentes/Delegado.swift` | The menu bar app: starts the servers, watches the front app, sound, brightness and Claude sessions, and holds the menu and the pairing window. |
 | `Fuentes/VentanaOpciones.swift` | The options window, with the same options as the menu. |
 | `Fuentes/Servidor.swift` | A minimal HTTP and HTTPS server. IPv4 only, and only the Mac itself and the local network (`RedLocal`). |
@@ -98,9 +101,9 @@ mkdir -p /tmp/escudero-prueba
 | `Fuentes/Desbloqueo.swift` | Unlocking the Mac: the password in the login keychain, typed only after Face ID passes. |
 | `Fuentes/InicioSesion.swift` | Open at login (`SMAppService`). |
 | `Recursos/panel.html` | The whole iPhone panel: HTML, CSS and JavaScript in one file. |
-| `Recursos/botones.json` | The buttons of each app, by bundle id. Each has an `id`, a label (`etiqueta`), an icon (`icono`) and a shortcut (`atajo`). |
+| `Recursos/botones.json` | The buttons of each app, by bundle id. Each has an `id`, a label in Spanish (`etiqueta`) and in English (`etiqueta_en`), an icon (`icono`) and a shortcut (`atajo`). |
 | `Recursos/cifrado.html` | The page that guides the iPhone through the certificate. |
-| `Recursos/es.lproj/InfoPlist.strings` | The name people see: Escudero. |
+| `Recursos/es.lproj` and `en.lproj` (`InfoPlist.strings`) | The name people see (Escudero) and the reasons shown in the macOS permission prompts. |
 | `Icono/icono.swift` | Draws the Mac and iPhone icons (`./construir.sh icono`). |
 | `traer-clawd.sh` | Optional: downloads the Clawd animations (AGPL-3.0) into the data folder, outside the repository. |
 
@@ -111,7 +114,8 @@ mkdir -p /tmp/escudero-prueba
 - **Every `/api/` route needs a paired key**, except `/api/emparejar`, `/api/error` and `/api/cifrado`. Once a device pairs over HTTPS, the plain panel turns off and the keys handed out over plain HTTP are forgotten.
 - **Face ID unlock and the Claude conversation need HTTPS and an iPhone that paired over HTTPS.**
 - **The panel must keep running in Safari on iOS 12** (iPhone 6). Write JavaScript like the rest of the file, with `var`, `function` and `XMLHttpRequest`. Don't use arrow functions, `let`, `const`, classes, `fetch`, promises, `?.` or `??`.
-- **Keep the style:** names, comments and interface text in Spanish, like the rest of the code. Keep the README in English with its Spanish summary, and update it when behavior changes.
+- **Every visible text has both languages, side by side:** `T("español", "English")` in Swift and in the pages' JavaScript, `data-en="…"` on the fixed HTML, and `etiqueta_en` in `botones.json`. The Mac serves the pages with `lang="es"` or `lang="en"`. Don't translate the log, the `/api/simular` answers, or the values the code compares (`trabajando`, `sonando`, `si`, action ids…). Texts in `static let` don't change with the language: use computed properties.
+- **Keep the style:** names, comments and the log in Spanish, like the rest of the code. Keep the README in English with its Spanish summary, and update it when behavior changes.
 
 ## Glossary
 

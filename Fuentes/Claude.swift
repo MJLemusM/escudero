@@ -40,7 +40,7 @@ enum SesionesClaude {
             let cwd = obj["cwd"] as? String ?? ""
             let proyecto = (cwd as NSString).lastPathComponent
             var titulo = (obj["name"] as? String) ?? ""
-            if titulo.isEmpty { titulo = proyecto.isEmpty ? "Sesión" : proyecto }
+            if titulo.isEmpty { titulo = proyecto.isEmpty ? T("Sesión", "Session") : proyecto }
             let estado = traducir(obj["status"] as? String ?? "idle")
             let desde = (obj["statusUpdatedAt"] as? NSNumber)?.doubleValue
                 ?? (obj["updatedAt"] as? NSNumber)?.doubleValue ?? 0
@@ -148,7 +148,7 @@ struct Actividad: Equatable {
     var texto: String
     var tipo: String
     static let nada = Actividad(texto: "", tipo: "")
-    static let pensando = Actividad(texto: "Pensando…", tipo: "pensar")
+    static var pensando: Actividad { Actividad(texto: T("Pensando…", "Thinking…"), tipo: "pensar") }
 }
 
 /// Qué está haciendo una sesión que trabaja o te espera, sacado del final de su conversación
@@ -157,7 +157,7 @@ struct Actividad: Equatable {
 enum ActividadClaude {
     private static var rutas: [String: URL] = [:]
     private static var sinArchivo: [String: Date] = [:]     // para no buscar a cada rato
-    private static var memoria: [String: (tam: UInt64, fecha: Date, actividad: Actividad)] = [:]
+    private static var memoria: [String: (tam: UInt64, fecha: Date, idioma: Idioma, actividad: Actividad)] = [:]
 
     static func leer(sesion: String, cwd: String, esperando: Bool) -> Actividad {
         guard sesion.range(of: "^[0-9A-Fa-f-]{8,64}$", options: .regularExpression) != nil,
@@ -167,9 +167,10 @@ enum ActividadClaude {
         let tam = (atributos[.size] as? NSNumber)?.uint64Value ?? 0
         let fecha = atributos[.modificationDate] as? Date ?? .distantPast
         let clave = esperando ? sesion + "|esperando" : sesion
-        if let m = memoria[clave], m.tam == tam, m.fecha == fecha { return m.actividad }
+        let idioma = Idioma.actual          // lo guardado trae el texto: vale solo en su idioma
+        if let m = memoria[clave], m.tam == tam, m.fecha == fecha, m.idioma == idioma { return m.actividad }
         let actividad = leerFinal(url, tam: tam, esperando: esperando)
-        memoria[clave] = (tam, fecha, actividad)
+        memoria[clave] = (tam, fecha, idioma, actividad)
         return actividad
     }
 
@@ -261,7 +262,7 @@ enum ActividadClaude {
                     }
                     if porDefecto == nil { porDefecto = .pensando }
                 case "text":
-                    return porDefecto ?? Actividad(texto: "Escribiendo la respuesta", tipo: "responder")
+                    return porDefecto ?? Actividad(texto: T("Escribiendo la respuesta", "Writing the reply"), tipo: "responder")
                 case "thinking", "redacted_thinking":
                     return porDefecto ?? .pensando
                 default:
@@ -274,55 +275,59 @@ enum ActividadClaude {
 
     private static func describir(_ uso: [String: Any], esperando: Bool) -> Actividad {
         let nombre = uso["name"] as? String ?? ""
-        if nombre == "AskUserQuestion" { return Actividad(texto: "Te hizo una pregunta", tipo: "preguntar") }
-        if nombre == "ExitPlanMode" { return Actividad(texto: "Quiere que apruebes un plan", tipo: "preguntar") }
+        if nombre == "AskUserQuestion" {
+            return Actividad(texto: T("Te hizo una pregunta", "Asked you a question"), tipo: "preguntar")
+        }
+        if nombre == "ExitPlanMode" {
+            return Actividad(texto: T("Quiere que apruebes un plan", "Wants you to approve a plan"), tipo: "preguntar")
+        }
         let entrada = uso["input"] as? [String: Any] ?? [:]
         let ruta = (entrada["file_path"] as? String) ?? (entrada["notebook_path"] as? String) ?? ""
         let archivo = String((ruta as NSString).lastPathComponent.prefix(40))
         let (haciendo, hacer, tipo) = frases(nombre, archivo: archivo)
-        return esperando ? Actividad(texto: "Pide permiso para \(hacer)", tipo: "permiso")
+        return esperando ? Actividad(texto: T("Pide permiso para \(hacer)", "Wants permission to \(hacer)"), tipo: "permiso")
                          : Actividad(texto: haciendo, tipo: tipo)
     }
 
     /// Lo que hace la herramienta, en gerundio (trabajando) y en infinitivo (pidiendo permiso),
     /// y su tipo (ver `Actividad`).
     static func frases(_ nombre: String, archivo: String) -> (String, String, String) {
-        let a = archivo.isEmpty ? "un archivo" : archivo
+        let a = archivo.isEmpty ? T("un archivo", "a file") : archivo
         switch nombre {
-        case "Read": return ("Leyendo \(a)", "leer \(a)", "leer")
-        case "Edit", "MultiEdit", "NotebookEdit": return ("Editando \(a)", "editar \(a)", "editar")
-        case "Write": return ("Escribiendo \(a)", "escribir \(a)", "editar")
-        case "Bash": return ("Ejecutando un comando", "ejecutar un comando", "comando")
-        case "Grep", "Glob", "LS": return ("Buscando en los archivos", "buscar en los archivos", "buscar")
-        case "WebSearch": return ("Buscando en internet", "buscar en internet", "buscar")
-        case "WebFetch": return ("Leyendo una página web", "leer una página web", "leer")
-        case "Agent", "Task": return ("Un agente está trabajando", "usar un agente", "agentes")
-        case "Workflow": return ("Coordinando varios agentes", "coordinar varios agentes", "agentes")
-        case "Skill": return ("Usando una habilidad", "usar una habilidad", "otro")
-        case "ToolSearch": return ("Preparando herramientas", "preparar herramientas", "buscar")
-        case "TodoWrite": return ("Ordenando sus tareas", "ordenar sus tareas", "ordenar")
-        case "SendUserFile": return ("Enviándote un archivo", "enviarte un archivo", "entregar")
-        case "Monitor": return ("Vigilando un proceso", "vigilar un proceso", "otro")
-        case "TaskStop": return ("Deteniendo un proceso", "detener un proceso", "otro")
-        case "EnterPlanMode": return ("Preparando un plan", "preparar un plan", "pensar")
+        case "Read": return (T("Leyendo \(a)", "Reading \(a)"), T("leer \(a)", "read \(a)"), "leer")
+        case "Edit", "MultiEdit", "NotebookEdit": return (T("Editando \(a)", "Editing \(a)"), T("editar \(a)", "edit \(a)"), "editar")
+        case "Write": return (T("Escribiendo \(a)", "Writing \(a)"), T("escribir \(a)", "write \(a)"), "editar")
+        case "Bash": return (T("Ejecutando un comando", "Running a command"), T("ejecutar un comando", "run a command"), "comando")
+        case "Grep", "Glob", "LS": return (T("Buscando en los archivos", "Searching the files"), T("buscar en los archivos", "search the files"), "buscar")
+        case "WebSearch": return (T("Buscando en internet", "Searching the web"), T("buscar en internet", "search the web"), "buscar")
+        case "WebFetch": return (T("Leyendo una página web", "Reading a web page"), T("leer una página web", "read a web page"), "leer")
+        case "Agent", "Task": return (T("Un agente está trabajando", "An agent is working"), T("usar un agente", "use an agent"), "agentes")
+        case "Workflow": return (T("Coordinando varios agentes", "Coordinating several agents"), T("coordinar varios agentes", "coordinate several agents"), "agentes")
+        case "Skill": return (T("Usando una habilidad", "Using a skill"), T("usar una habilidad", "use a skill"), "otro")
+        case "ToolSearch": return (T("Preparando herramientas", "Getting tools ready"), T("preparar herramientas", "get tools ready"), "buscar")
+        case "TodoWrite": return (T("Ordenando sus tareas", "Organizing its tasks"), T("ordenar sus tareas", "organize its tasks"), "ordenar")
+        case "SendUserFile": return (T("Enviándote un archivo", "Sending you a file"), T("enviarte un archivo", "send you a file"), "entregar")
+        case "Monitor": return (T("Vigilando un proceso", "Watching a process"), T("vigilar un proceso", "watch a process"), "otro")
+        case "TaskStop": return (T("Deteniendo un proceso", "Stopping a process"), T("detener un proceso", "stop a process"), "otro")
+        case "EnterPlanMode": return (T("Preparando un plan", "Preparing a plan"), T("preparar un plan", "prepare a plan"), "pensar")
         default: break
         }
-        guard nombre.hasPrefix("mcp__") else { return ("Trabajando", "continuar", "otro") }
+        guard nombre.hasPrefix("mcp__") else { return (T("Trabajando", "Working"), T("continuar", "continue"), "otro") }
         let servidor = String(nombre.dropFirst(5)).components(separatedBy: "__").first?.lowercased() ?? ""
         if servidor.contains("browser") || servidor.contains("chrome") {
-            return ("Usando el navegador", "usar el navegador", "navegar")
+            return (T("Usando el navegador", "Using the browser"), T("usar el navegador", "use the browser"), "navegar")
         }
-        if servidor.contains("computer-use") { return ("Usando apps del Mac", "usar apps del Mac", "navegar") }
+        if servidor.contains("computer-use") { return (T("Usando apps del Mac", "Using Mac apps"), T("usar apps del Mac", "use Mac apps"), "navegar") }
         if servidor.contains("simulator") {
-            return ("Usando el simulador de iPhone", "usar el simulador de iPhone", "navegar")
+            return (T("Usando el simulador de iPhone", "Using the iPhone simulator"), T("usar el simulador de iPhone", "use the iPhone simulator"), "navegar")
         }
-        if servidor.contains("terminal") { return ("Usando la terminal", "usar la terminal", "comando") }
-        if servidor.contains("ccd_turn") { return ("Ordenando sus tareas", "ordenar sus tareas", "ordenar") }
-        if servidor.hasPrefix("ccd_") { return ("Organizando la sesión", "organizar la sesión", "ordenar") }
-        if servidor.contains("visualize") { return ("Dibujando un gráfico", "dibujar un gráfico", "editar") }
+        if servidor.contains("terminal") { return (T("Usando la terminal", "Using the terminal"), T("usar la terminal", "use the terminal"), "comando") }
+        if servidor.contains("ccd_turn") { return (T("Ordenando sus tareas", "Organizing its tasks"), T("ordenar sus tareas", "organize its tasks"), "ordenar") }
+        if servidor.hasPrefix("ccd_") { return (T("Organizando la sesión", "Organizing the session"), T("organizar la sesión", "organize the session"), "ordenar") }
+        if servidor.contains("visualize") { return (T("Dibujando un gráfico", "Drawing a chart"), T("dibujar un gráfico", "draw a chart"), "editar") }
         if servidor.contains("artifacts") {
-            return ("Trabajando en un artefacto", "trabajar en un artefacto", "editar")
+            return (T("Trabajando en un artefacto", "Working on an artifact"), T("trabajar en un artefacto", "work on an artifact"), "editar")
         }
-        return ("Usando un conector", "usar un conector", "otro")
+        return (T("Usando un conector", "Using a connector"), T("usar un conector", "use a connector"), "otro")
     }
 }

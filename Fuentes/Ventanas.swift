@@ -7,13 +7,23 @@ import ApplicationServices
 /// Todo en el hilo principal.
 final class Ventanas {
     /// Lo que hace cada botón (`ventana.<nombre>`), para el aviso del panel.
-    static let nombres: [String: String] = [
-        "izquierda": "a la mitad izquierda", "derecha": "a la mitad derecha", "llenar": "llenando la pantalla",
-        "arriba_izq": "arriba a la izquierda", "arriba_der": "arriba a la derecha",
-        "abajo_izq": "abajo a la izquierda", "abajo_der": "abajo a la derecha",
-        "centrar": "al centro", "pantalla": "en la otra pantalla", "minimizar": "minimizada",
-        "completa": "en pantalla completa", "deshacer": "como estaba",
-    ]
+    static func lugar(_ accion: String) -> String? {
+        switch accion {
+        case "izquierda": return T("a la mitad izquierda", "on the left half")
+        case "derecha": return T("a la mitad derecha", "on the right half")
+        case "llenar": return T("llenando la pantalla", "filling the screen")
+        case "arriba_izq": return T("arriba a la izquierda", "at the top left")
+        case "arriba_der": return T("arriba a la derecha", "at the top right")
+        case "abajo_izq": return T("abajo a la izquierda", "at the bottom left")
+        case "abajo_der": return T("abajo a la derecha", "at the bottom right")
+        case "centrar": return T("al centro", "in the center")
+        case "pantalla": return T("en la otra pantalla", "on the other display")
+        case "minimizar": return T("minimizada", "minimized")
+        case "completa": return T("en pantalla completa", "in full screen")
+        case "deshacer": return T("como estaba", "as it was")
+        default: return nil
+        }
+    }
 
     private struct Antes {
         let ventana: AXUIElement
@@ -26,40 +36,51 @@ final class Ventanas {
     private let completa = "AXFullScreen" as CFString
 
     func ejecutar(_ accion: String, pid: pid_t, nombre: String) -> (ok: Bool, mensaje: String) {
-        guard AXIsProcessTrusted() else { return (false, "Falta el permiso de Accesibilidad en el Mac.") }
+        guard AXIsProcessTrusted() else { return (false, Textos.sinAccesibilidad) }
         if accion == "deshacer" { return deshacer() }
-        guard pid > 0 else { return (false, "No hay ninguna app al frente en el Mac.") }
+        guard pid > 0 else {
+            return (false, T("No hay ninguna app al frente en el Mac.", "There’s no app in front on the Mac."))
+        }
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, 1.0)
         guard let ventana = elemento(app, kAXFocusedWindowAttribute) ?? elemento(app, kAXMainWindowAttribute) else {
-            return (false, "\(nombre) no tiene una ventana abierta al frente.")
+            return (false, T("\(nombre) no tiene una ventana abierta al frente.", "\(nombre) has no open window in front."))
         }
         AXUIElementSetMessagingTimeout(ventana, 1.0)
         let enCompleta = booleano(ventana, completa) == true
+        let primeroSal = T("Primero sal de la pantalla completa.", "First exit full screen.")
 
         if accion == "minimizar" {
             guard AXUIElementSetAttributeValue(ventana, kAXMinimizedAttribute as CFString, kCFBooleanTrue) == .success else {
-                return (false, enCompleta ? "Primero sal de la pantalla completa." : "No pude minimizar la ventana de \(nombre).")
+                return (false, enCompleta ? primeroSal
+                    : T("No pude minimizar la ventana de \(nombre).", "Couldn’t minimize the \(nombre) window."))
             }
             recordar(Antes(ventana: ventana, nombre: nombre))
-            return (true, "\(nombre): ventana minimizada")
+            return (true, T("\(nombre): ventana minimizada", "\(nombre): window minimized"))
         }
         if accion == "completa" {
             var cambiable: DarwinBoolean = false
             guard AXUIElementIsAttributeSettable(ventana, completa, &cambiable) == .success, cambiable.boolValue else {
-                return (false, "Esa ventana de \(nombre) no tiene pantalla completa.")
+                return (false, T("Esa ventana de \(nombre) no tiene pantalla completa.",
+                                 "That \(nombre) window has no full screen mode."))
             }
             guard AXUIElementSetAttributeValue(ventana, completa, (enCompleta ? kCFBooleanFalse : kCFBooleanTrue)!) == .success else {
-                return (false, "No pude cambiar la pantalla completa de \(nombre).")
+                return (false, T("No pude cambiar la pantalla completa de \(nombre).",
+                                 "Couldn’t change full screen for \(nombre)."))
             }
             recordar(Antes(ventana: ventana, nombre: nombre, completa: enCompleta))
-            return (true, enCompleta ? "\(nombre) salió de la pantalla completa" : "\(nombre) en pantalla completa")
+            return (true, enCompleta ? T("\(nombre) salió de la pantalla completa", "\(nombre) left full screen")
+                                     : T("\(nombre) en pantalla completa", "\(nombre) in full screen"))
         }
 
-        guard !enCompleta else { return (false, "Primero sal de la pantalla completa.") }
-        guard let marco = marco(ventana) else { return (false, "No pude leer la ventana de \(nombre).") }
+        guard !enCompleta else { return (false, primeroSal) }
+        guard let marco = marco(ventana) else {
+            return (false, T("No pude leer la ventana de \(nombre).", "Couldn’t read the \(nombre) window."))
+        }
         let pantallas = Ventanas.pantallas()
-        guard !pantallas.isEmpty else { return (false, "No encontré la pantalla del Mac.") }
+        guard !pantallas.isEmpty else {
+            return (false, T("No encontré la pantalla del Mac.", "Couldn’t find the Mac’s display."))
+        }
         let i = Ventanas.indice(de: marco, en: pantallas)
         let v = pantallas[i].util
         let medio = CGSize(width: (v.width / 2).rounded(.down), height: (v.height / 2).rounded(.down))
@@ -76,7 +97,9 @@ final class Ventanas {
             let tam = CGSize(width: min(marco.width, v.width), height: min(marco.height, v.height))
             destino = CGRect(origin: CGPoint(x: v.midX - tam.width / 2, y: v.midY - tam.height / 2), size: tam)
         case "pantalla":
-            guard pantallas.count > 1 else { return (false, "El Mac tiene una sola pantalla.") }
+            guard pantallas.count > 1 else {
+                return (false, T("El Mac tiene una sola pantalla.", "The Mac has only one display."))
+            }
             // Mismo lugar y tamaño, en proporción a la otra pantalla.
             let o = pantallas[(i + 1) % pantallas.count].util
             let ex = o.width / v.width, ey = o.height / v.height
@@ -85,17 +108,19 @@ final class Ventanas {
             let y = min(max(o.minY + (marco.minY - v.minY) * ey, o.minY), o.maxY - tam.height)
             destino = CGRect(origin: CGPoint(x: x, y: y), size: tam)
         default:
-            return (false, "Ese botón no existe.")
+            return (false, Textos.botonNoExiste)
         }
         destino = CGRect(x: destino.minX.rounded(), y: destino.minY.rounded(),
                          width: destino.width.rounded(), height: destino.height.rounded())
         poner(ventana, destino)
         recordar(Antes(ventana: ventana, nombre: nombre, marco: marco))
-        return (true, "\(nombre) \(Ventanas.nombres[accion] ?? "")")
+        return (true, "\(nombre) \(Ventanas.lugar(accion) ?? "")")
     }
 
     private func deshacer() -> (ok: Bool, mensaje: String) {
-        guard let a = historial.popLast() else { return (false, "No hay nada que deshacer.") }
+        guard let a = historial.popLast() else {
+            return (false, T("No hay nada que deshacer.", "There’s nothing to undo."))
+        }
         AXUIElementSetMessagingTimeout(a.ventana, 1.0)
         let r: AXError
         if let c = a.completa {
@@ -106,8 +131,12 @@ final class Ventanas {
             r = AXUIElementSetAttributeValue(a.ventana, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
             if r == .success { AXUIElementPerformAction(a.ventana, kAXRaiseAction as CFString) }
         }
-        if r == .invalidUIElement { return (false, "Esa ventana de \(a.nombre) ya no está.") }
-        return r == .success ? (true, "\(a.nombre): ventana como estaba") : (false, "No pude devolver la ventana de \(a.nombre).")
+        if r == .invalidUIElement {
+            return (false, T("Esa ventana de \(a.nombre) ya no está.", "That \(a.nombre) window is gone."))
+        }
+        return r == .success
+            ? (true, T("\(a.nombre): ventana como estaba", "\(a.nombre): window back as it was"))
+            : (false, T("No pude devolver la ventana de \(a.nombre).", "Couldn’t put the \(a.nombre) window back."))
     }
 
     private func recordar(_ a: Antes) {

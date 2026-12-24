@@ -13,7 +13,7 @@ enum ConversacionesClaude {
     private static let maxMensajes = 24
     private static let maxClaude = 1_500
     private static let maxTuyo = 600
-    private static var memoria: (url: URL, tam: UInt64, fecha: Date, lectura: Lectura)?
+    private static var memoria: (url: URL, tam: UInt64, fecha: Date, idioma: Idioma, lectura: Lectura)?
 
     static func leer(clave: String, cwd: String) -> Lectura? {
         guard SesionesClaude.claveValida(clave),
@@ -22,11 +22,13 @@ enum ConversacionesClaude {
         else { return nil }
         let tam = (atributos[.size] as? NSNumber)?.uint64Value ?? 0
         let fecha = atributos[.modificationDate] as? Date ?? .distantPast
-        if let m = memoria, m.url == url, m.tam == tam, m.fecha == fecha, m.lectura.conversacion.sesion == clave {
+        let idioma = Idioma.actual
+        if let m = memoria, m.url == url, m.tam == tam, m.fecha == fecha, m.idioma == idioma,
+           m.lectura.conversacion.sesion == clave {
             return m.lectura
         }
         guard let lectura = leerFinal(url, tam: tam, clave: clave) else { return nil }
-        memoria = (url, tam, fecha, lectura)
+        memoria = (url, tam, fecha, idioma, lectura)
         return lectura
     }
 
@@ -114,7 +116,8 @@ enum ConversacionesClaude {
                 if respuestas { continue }
                 var t = textos.joined(separator: "\n")
                 if imagenes > 0 {
-                    t = (imagenes == 1 ? "[imagen]" : "[\(imagenes) imágenes]") + (t.isEmpty ? "" : " " + t)
+                    t = (imagenes == 1 ? T("[imagen]", "[image]") : T("[\(imagenes) imágenes]", "[\(imagenes) images]"))
+                        + (t.isEmpty ? "" : " " + t)
                 }
                 guard !t.isEmpty else { continue }
                 cerrarPasos()
@@ -139,7 +142,8 @@ enum ConversacionesClaude {
                             continue
                         }
                         if nombre == "ExitPlanMode" {
-                            pendiente = MensajeClaude(de: "pregunta", texto: "Quiere que apruebes un plan.")
+                            pendiente = MensajeClaude(de: "pregunta", texto: T("Quiere que apruebes un plan.",
+                                                                               "It wants you to approve a plan."))
                             continue
                         }
                     }
@@ -170,8 +174,8 @@ enum ConversacionesClaude {
             t = etiquetas.stringByReplacingMatches(in: t, range: NSRange(t.startIndex..., in: t), withTemplate: "")
         }
         t = t.trimmingCharacters(in: .whitespacesAndNewlines)
-        if t.hasPrefix("[Request interrupted by user") { return "(detuviste a Claude)" }
-        if pegado { return t.isEmpty ? "[texto pegado]" : "[texto pegado] " + t }
+        if t.hasPrefix("[Request interrupted by user") { return T("(detuviste a Claude)", "(you stopped Claude)") }
+        if pegado { return T("[texto pegado]", "[pasted text]") + (t.isEmpty ? "" : " " + t) }
         return t.isEmpty ? nil : t
     }
 
@@ -183,7 +187,7 @@ enum ConversacionesClaude {
     private static func pregunta(_ entrada: [String: Any]?) -> MensajeClaude {
         let primera = (entrada?["questions"] as? [[String: Any]])?.first
         var texto = (primera?["question"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if texto.isEmpty { texto = "Te hizo una pregunta." }
+        if texto.isEmpty { texto = T("Te hizo una pregunta.", "It asked you a question.") }
         let opciones = (primera?["options"] as? [[String: Any]] ?? []).compactMap { $0["label"] as? String }
         if !opciones.isEmpty { texto += "\n" + opciones.joined(separator: " · ") }
         return MensajeClaude(de: "pregunta", texto: recortar(texto, maxClaude))
@@ -192,10 +196,13 @@ enum ConversacionesClaude {
     /// «5 pasos: 2 lecturas · 2 ediciones · 1 comando».
     private static func resumen(_ pasos: [String: Int]) -> String {
         let nombres: [(String, String, String)] = [
-            ("leer", "lectura", "lecturas"), ("editar", "edición", "ediciones"),
-            ("comando", "comando", "comandos"), ("buscar", "búsqueda", "búsquedas"),
-            ("navegar", "acción en apps", "acciones en apps"), ("agentes", "agente", "agentes"),
-            ("entregar", "archivo enviado", "archivos enviados"),
+            ("leer", T("lectura", "read"), T("lecturas", "reads")),
+            ("editar", T("edición", "edit"), T("ediciones", "edits")),
+            ("comando", T("comando", "command"), T("comandos", "commands")),
+            ("buscar", T("búsqueda", "search"), T("búsquedas", "searches")),
+            ("navegar", T("acción en apps", "app action"), T("acciones en apps", "app actions")),
+            ("agentes", T("agente", "agent"), T("agentes", "agents")),
+            ("entregar", T("archivo enviado", "file sent"), T("archivos enviados", "files sent")),
         ]
         var resto = pasos
         var partes: [String] = []
@@ -204,8 +211,8 @@ enum ConversacionesClaude {
             partes.append("\(n) \(n == 1 ? uno : varios)")
         }
         let otros = resto.values.reduce(0, +)
-        if otros > 0 { partes.append("\(otros) más") }
+        if otros > 0 { partes.append(T("\(otros) más", "\(otros) more")) }
         let total = pasos.values.reduce(0, +)
-        return (total == 1 ? "1 paso: " : "\(total) pasos: ") + partes.joined(separator: " · ")
+        return (total == 1 ? T("1 paso: ", "1 step: ") : T("\(total) pasos: ", "\(total) steps: ")) + partes.joined(separator: " · ")
     }
 }

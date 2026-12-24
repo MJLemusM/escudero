@@ -78,16 +78,20 @@ final class Desbloqueo {
     var aviso: String {
         guard activo else { return "" }
         if !prueba && !AXIsProcessTrusted() {
-            return "Necesita el permiso de Accesibilidad (más arriba) para escribir la contraseña."
+            return T("Necesita el permiso de Accesibilidad (más arriba) para escribir la contraseña.",
+                     "It needs the Accessibility permission (above) to type the password.")
         }
         candado.lock()
         defer { candado.unlock() }
         if llaveroPide {
-            return "Se actualizó Escudero: vuelve a guardar la contraseña para seguir usándolo."
+            return T("Se actualizó Escudero: vuelve a guardar la contraseña para seguir usándolo.",
+                     "Escudero was updated: save the password again to keep using this.")
         }
         if fallos >= Desbloqueo.maxFallos {
-            return "En pausa: \(Desbloqueo.maxFallos) intentos seguidos no desbloquearon el Mac "
-                + "(¿cambiaste la contraseña?). Vuelve a guardarla para reanudar."
+            return T("En pausa: \(Desbloqueo.maxFallos) intentos seguidos no desbloquearon el Mac "
+                        + "(¿cambiaste la contraseña?). Vuelve a guardarla para reanudar.",
+                     "Paused: \(Desbloqueo.maxFallos) attempts in a row didn’t unlock the Mac "
+                        + "(did you change your password?). Save it again to resume.")
         }
         return ""
     }
@@ -97,7 +101,7 @@ final class Desbloqueo {
     /// Comprueba que sea la contraseña de tu sesión y la guarda en el llavero.
     /// Devuelve el problema para mostrar, o nil si quedó guardada.
     func activar(con clave: String) -> String? {
-        guard !clave.isEmpty else { return "No escribiste la contraseña." }
+        guard !clave.isEmpty else { return T("No escribiste la contraseña.", "You didn’t type the password.") }
         if prueba {
             candado.lock()
             clavePrueba = Data(clave.utf8)
@@ -107,17 +111,24 @@ final class Desbloqueo {
         }
         switch Desbloqueo.comprobar(clave) {
         case .correcta: break
-        case .incorrecta: return "Esa no es la contraseña de tu sesión en este Mac."
-        case .noSe(let motivo): return "No pude comprobar la contraseña (\(motivo))."
+        case .incorrecta: 
+            return T("Esa no es la contraseña de tu sesión en este Mac.", "That’s not your login password on this Mac.")
+        case .noSe(let motivo): 
+            return T("No pude comprobar la contraseña (\(motivo)).", "Couldn’t check the password (\(motivo)).")
         }
         SecItemDelete(consulta as CFDictionary)
         var q = consulta
         q[kSecValueData as String] = Data(clave.utf8)
-        q[kSecAttrLabel as String] = "Escudero: desbloquear el Mac"
-        q[kSecAttrDescription as String] = "contraseña de la sesión"
-        q[kSecAttrComment as String] = "Escudero la escribe en la pantalla de bloqueo cuando el iPhone emparejado lo pide con Face ID."
+        q[kSecAttrLabel as String] = T("Escudero: desbloquear el Mac", "Escudero: unlock the Mac")
+        q[kSecAttrDescription as String] = T("contraseña de la sesión", "login password")
+        q[kSecAttrComment as String] = T(
+            "Escudero la escribe en la pantalla de bloqueo cuando el iPhone emparejado lo pide con Face ID.",
+            "Escudero types it on the lock screen when the paired iPhone asks for it with Face ID.")
         let r = SecItemAdd(q as CFDictionary, nil)
-        guard r == errSecSuccess else { return "No pude guardarla en el llavero (\(Desbloqueo.texto(r)))." }
+        guard r == errSecSuccess else {
+            return T("No pude guardarla en el llavero (\(Desbloqueo.texto(r))).",
+                     "Couldn’t save it in the keychain (\(Desbloqueo.texto(r))).")
+        }
         cambiar(true)
         return nil
     }
@@ -169,21 +180,24 @@ final class Desbloqueo {
     /// eso no importa: el iPhone lo prepara antes de que lo toques).
     func problema(alPedir: Bool = true) -> (texto: String, estado: Int)? {
         guard activo else {
-            return ("El desbloqueo con Face ID está apagado: se activa en Escudero, en el Mac.", 403)
+            return (T("El desbloqueo con Face ID está apagado: se activa en Escudero, en el Mac.",
+                      "Unlocking with Face ID is off: turn it on in Escudero, on the Mac."), 403)
         }
-        guard prueba || AXIsProcessTrusted() else { return ("Falta el permiso de Accesibilidad en el Mac.", 409) }
-        guard estaBloqueado() else { return ("El Mac no está bloqueado.", 409) }
+        guard prueba || AXIsProcessTrusted() else { return (Textos.sinAccesibilidad, 409) }
+        guard estaBloqueado() else { return (T("El Mac no está bloqueado.", "The Mac isn’t locked."), 409) }
         candado.lock()
         defer { candado.unlock() }
         if llaveroPide {
-            return ("Se actualizó Escudero: en el Mac, vuelve a guardar la contraseña (opciones › Desbloquear el Mac).", 409)
+            return (T("Se actualizó Escudero: en el Mac, vuelve a guardar la contraseña (opciones › Desbloquear el Mac).",
+                      "Escudero was updated: on the Mac, save the password again (options › Unlock the Mac)."), 409)
         }
         if fallos >= Desbloqueo.maxFallos {
-            return ("Desbloqueo en pausa: \(Desbloqueo.maxFallos) intentos seguidos no funcionaron. Revisa Escudero en el Mac.", 409)
+            return (T("Desbloqueo en pausa: \(Desbloqueo.maxFallos) intentos seguidos no funcionaron. Revisa Escudero en el Mac.",
+                      "Unlocking is paused: \(Desbloqueo.maxFallos) attempts in a row didn’t work. Check Escudero on the Mac."), 409)
         }
         guard alPedir else { return nil }
-        if ocupado { return ("Ya lo estoy desbloqueando.", 409) }
-        if Date().timeIntervalSince(ultimo) < 8 { return ("Espera unos segundos.", 429) }
+        if ocupado { return (T("Ya lo estoy desbloqueando.", "Already unlocking it."), 409) }
+        if Date().timeIntervalSince(ultimo) < 8 { return (T("Espera unos segundos.", "Wait a few seconds."), 429) }
         return nil
     }
 
@@ -192,11 +206,13 @@ final class Desbloqueo {
         candado.lock()
         defer { candado.unlock() }
         // Otro pedido pudo ganar entre problema() y aquí.
-        if ocupado || Date().timeIntervalSince(ultimo) < 8 { return .rechazo("Ya lo estoy desbloqueando.", estado: 409) }
+        if ocupado || Date().timeIntervalSince(ultimo) < 8 {
+            return .rechazo(T("Ya lo estoy desbloqueando.", "Already unlocking it."), estado: 409)
+        }
         ocupado = true
         ultimo = Date()
         cola.async { self.desbloquear(quien: quien) }
-        return .enMarcha("Desbloqueando el Mac…")
+        return .enMarcha(T("Desbloqueando el Mac…", "Unlocking the Mac…"))
     }
 
     private func desbloquear(quien: String) {
@@ -338,7 +354,7 @@ final class Desbloqueo {
             let nodo = try ODNode(session: ODSession.default(), type: ODNodeType(kODNodeTypeLocalNodes))
             registro = try nodo.record(withRecordType: kODRecordTypeUsers, name: NSUserName(), attributes: nil)
         } catch {
-            return .noSe("no encontré tu cuenta: \(error.localizedDescription)")
+            return .noSe(T("no encontré tu cuenta", "couldn’t find your account") + ": \(error.localizedDescription)")
         }
         do {
             try registro.verifyPassword(clave)

@@ -3,17 +3,33 @@ import ApplicationServices
 
 // MARK: - Botones (botones.json)
 
+/// `etiqueta` va en español y `etiqueta_en` en inglés. Si falta una traducción (por ejemplo, en un
+/// botón agregado a mano), se muestra `etiqueta` en los dos idiomas.
 struct Boton: Codable, Equatable {
     var id: String
     var etiqueta: String
+    var etiquetaEn: String?
     var icono: String
     var atajo: String?
     var color: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, etiqueta, etiquetaEn = "etiqueta_en", icono, atajo, color
+    }
+
+    var texto: String { T(etiqueta, etiquetaEn ?? etiqueta) }
 }
 
 struct JuegoBotones: Codable, Equatable {
     var nombre: String
+    var nombreEn: String?
     var botones: [Boton]
+
+    enum CodingKeys: String, CodingKey {
+        case nombre, nombreEn = "nombre_en", botones
+    }
+
+    var texto: String { T(nombre, nombreEn ?? nombre) }
 }
 
 struct ConfigBotones: Codable, Equatable {
@@ -45,17 +61,22 @@ final class Recursos {
     }
 
     func panel() -> Data? {
-        guard let u = url("panel.html") else { return nil }
-        return try? Data(contentsOf: u)
+        pagina("panel.html")
     }
 
-    /// Cambia cuando cambia panel.html: el iPhone la compara y, si es otra, se recarga solo.
+    /// Una página del iPhone, en el idioma de Escudero.
+    func pagina(_ nombre: String) -> Data? {
+        guard let u = url(nombre), let html = try? Data(contentsOf: u) else { return nil }
+        return Idioma.aplicar(aPagina: html)
+    }
+
+    /// Cambia cuando cambia panel.html o el idioma: el iPhone la compara y, si es otra, se recarga solo.
     func marcaPanel() -> String {
         guard let u = url("panel.html"),
               let a = try? FileManager.default.attributesOfItem(atPath: u.path) else { return "" }
         let tam = (a[.size] as? NSNumber)?.intValue ?? 0
         let fecha = (a[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
-        return "\(tam)-\(Int(fecha))"
+        return "\(tam)-\(Int(fecha))-\(Idioma.actual.rawValue)"
     }
 
     /// Animaciones de Clawd. No vienen con Escudero: son dibujos de rullerzhou (clawd-on-desk),
@@ -224,9 +245,9 @@ final class Mando {
         let juego = propio ?? config.general
         var nueva = AppFrente(
             id: id,
-            nombre: propio?.nombre ?? nombreApp,
+            nombre: propio?.texto ?? nombreApp,
             juego: propio == nil ? "general" : id,
-            botones: juego.botones.map { BotonPanel(id: $0.id, etiqueta: $0.etiqueta, icono: $0.icono, color: $0.color) })
+            botones: juego.botones.map { BotonPanel(id: $0.id, etiqueta: $0.texto, icono: $0.icono, color: $0.color) })
         let mismaApp = simulado == nil && id == appActual.id && pid == pidActual
         if mismaApp {
             // Solo cambiaron los botones: se mantiene lo que ya se sabía de la ventana.
@@ -243,6 +264,14 @@ final class Mando {
         appActual = nueva
         almacen.modificar { $0.app = nueva }
         if !mismaApp { refrescarContexto(forzar: true) }
+    }
+
+    /// Cambió el idioma de Escudero: los botones y los datos de prueba se vuelven a armar. Las páginas
+    /// abiertas en el iPhone se recargan solas (ver `Recursos.marcaPanel`).
+    func cambioIdioma() {
+        almacen.modificar { $0.mac.idioma = Idioma.actual.rawValue }
+        actualizarApp()
+        refrescarContexto(forzar: true)
     }
 
     func revisarBotones() {
@@ -340,14 +369,17 @@ final class Mando {
 
     /// Solo corre un atajo que el panel está mostrando (es decir, de la carpeta «Escudero»).
     func correrAtajo(_ a: Accion) -> InicioAtajo {
-        guard a.id == "atajo.correr" else { return .fallo("Ese botón no existe.") }
+        guard a.id == "atajo.correr" else { return .fallo(Textos.botonNoExiste) }
         guard let id = a.app, AtajosMac.idValido(id),
               let atajo = almacen.leer().1.atajos.lista.first(where: { $0.id == id })
-        else { return .fallo("Ese atajo ya no está en la carpeta «\(AtajosMac.carpeta)» de Atajos.") }
-        if prueba { return .listo("Prueba: correría «\(atajo.nombre)»") }
-        if corredor.estaCorriendo(id) { return .listo("«\(atajo.nombre)» ya está corriendo") }
+        else { return .fallo(T("Ese atajo ya no está en la carpeta «\(AtajosMac.carpeta)» de Atajos.",
+                               "That shortcut is no longer in the “\(AtajosMac.carpeta)” folder in Shortcuts.")) }
+        if prueba { return .listo(T("Prueba: correría «\(atajo.nombre)»", "Test: would run “\(atajo.nombre)”")) }
+        if corredor.estaCorriendo(id) {
+            return .listo(T("«\(atajo.nombre)» ya está corriendo", "“\(atajo.nombre)” is already running"))
+        }
         guard let ejecucion = corredor.correr(id: id, nombre: atajo.nombre) else {
-            return .fallo("No pude correr «\(atajo.nombre)».")
+            return .fallo(T("No pude correr «\(atajo.nombre)».", "Couldn’t run “\(atajo.nombre)”."))
         }
         return .enMarcha(ejecucion)
     }
@@ -427,33 +459,45 @@ final class Mando {
         return false
     }
 
-    private let sinPermiso = "Falta el permiso de Accesibilidad en el Mac."
+    private var sinPermiso: String { Textos.sinAccesibilidad }
 
     func ejecutar(_ a: Accion) -> (ok: Bool, mensaje: String) {
         if a.id.hasPrefix("sistema.") { return ejecutarSistema(a) }
         if a.id.hasPrefix("claude.") { return ejecutarClaude(a) }
         if a.id.hasPrefix("dock.") { return ejecutarDock(a) }
         if a.id.hasPrefix("ventana.") { return ejecutarVentana(a) }
-        if a.id.hasPrefix("atajo.") { return (false, "Ese botón no existe.") }     // van por `correrAtajo`
-        guard let config = recursos.botones() else { return (false, "No pude leer la lista de botones del Mac.") }
+        if a.id.hasPrefix("atajo.") { return (false, Textos.botonNoExiste) }     // van por `correrAtajo`
+        guard let config = recursos.botones() else {
+            return (false, T("No pude leer la lista de botones del Mac.", "Couldn’t read the list of buttons on the Mac."))
+        }
         guard a.juego == appActual.juego, a.app == appActual.id else {
-            return (false, "Cambió la app al frente: vuelve a tocar el botón.")
+            return (false, T("Cambió la app al frente: vuelve a tocar el botón.", "The front app changed: tap the button again."))
         }
         let juego = appActual.juego == "general" ? config.general : config.apps[appActual.juego]
-        guard let boton = juego?.botones.first(where: { $0.id == a.id }) else { return (false, "Ese botón ya no existe.") }
-        guard let texto = boton.atajo, let atajo = Teclado.interpretar(texto) else {
-            return (false, "El atajo de «\(boton.etiqueta)» no es válido en botones.json.")
+        guard let boton = juego?.botones.first(where: { $0.id == a.id }) else {
+            return (false, T("Ese botón ya no existe.", "That button no longer exists."))
         }
-        if prueba { return (true, "Prueba: \(boton.etiqueta) enviaría \(atajo.texto) a \(appActual.nombre)") }
+        guard let texto = boton.atajo, let atajo = Teclado.interpretar(texto) else {
+            return (false, T("El atajo de «\(boton.texto)» no es válido en botones.json.",
+                             "The shortcut for “\(boton.texto)” isn’t valid in botones.json."))
+        }
+        if prueba {
+            return (true, T("Prueba: \(boton.texto) enviaría \(atajo.texto) a \(appActual.nombre)",
+                            "Test: \(boton.texto) would send \(atajo.texto) to \(appActual.nombre)"))
+        }
         guard conPermiso() else { return (false, sinPermiso) }
         Teclado.enviar(atajo)
-        return (true, boton.etiqueta)
+        return (true, boton.texto)
     }
 
     // MARK: Órdenes de la tarjeta de la app (contexto.*)
 
-    private static let colores = ["Sin etiqueta", "Etiqueta naranja", "Etiqueta roja", "Etiqueta amarilla",
-                                  "Etiqueta azul", "Etiqueta morada", "Etiqueta verde", "Etiqueta gris"]
+    private static func color(_ n: Int) -> String {
+        let es = ["Sin etiqueta", "Etiqueta naranja", "Etiqueta roja", "Etiqueta amarilla",
+                  "Etiqueta azul", "Etiqueta morada", "Etiqueta verde", "Etiqueta gris"]
+        let en = ["No tag", "Orange tag", "Red tag", "Yellow tag", "Blue tag", "Purple tag", "Green tag", "Gray tag"]
+        return T(es[n], en[n])
+    }
 
     static func minutos(_ s: Double) -> String {
         let t = Int(s.rounded(.down))
@@ -461,20 +505,26 @@ final class Mando {
     }
 
     private func textoSinPermiso(_ nombre: String) -> String {
-        "Escudero no tiene permiso para ver \(nombre). En el Mac: Ajustes del Sistema › "
-            + "Privacidad y seguridad › Automatización › Escudero."
+        T("Escudero no tiene permiso para ver \(nombre). En el Mac: Configuración del Sistema › "
+            + "Privacidad y seguridad › Automatización › Escudero.",
+          "Escudero isn’t allowed to see \(nombre). On the Mac: System Settings › "
+            + "Privacy & Security › Automation › Escudero.")
     }
 
     func prepararContexto(_ a: Accion) -> PlanContexto {
         let app = appActual
-        guard !app.id.isEmpty, a.app == app.id else { return .fallo("Cambió la app al frente: vuelve a tocar.") }
-        guard AppsConInfo.tipo(app.id) != nil else { return .fallo("Esta app no tiene información para el panel.") }
+        guard !app.id.isEmpty, a.app == app.id else {
+            return .fallo(T("Cambió la app al frente: vuelve a tocar.", "The front app changed: tap again."))
+        }
+        guard AppsConInfo.tipo(app.id) != nil else {
+            return .fallo(T("Esta app no tiene información para el panel.", "This app has no info for the panel."))
+        }
         let nombre = app.nombre
         let orden = String(a.id.dropFirst("contexto.".count))
 
         if orden == "permitir" {
             switch app.permiso {
-            case "si": return .listo("Escudero ya puede ver \(nombre).")
+            case "si": return .listo(T("Escudero ya puede ver \(nombre).", "Escudero can already see \(nombre)."))
             case "no": return .fallo(textoSinPermiso(nombre))
             default: break
             }
@@ -483,64 +533,81 @@ final class Mando {
                     simulado = String(s.dropLast("-sinpermiso".count))
                     refrescarContexto()
                 }
-                return .listo("Prueba: el Mac preguntaría si Escudero puede ver \(nombre)")
+                return .listo(T("Prueba: el Mac preguntaría si Escudero puede ver \(nombre)",
+                                "Test: the Mac would ask if Escudero can see \(nombre)"))
             }
             return .permiso(id: app.id, nombre: nombre)
         }
         switch app.permiso {
         case "si": break
         case "no": return .fallo(textoSinPermiso(nombre))
-        default: return .fallo("Primero toca «Pedir permiso en el Mac».")
+        default: return .fallo(T("Primero toca «Pedir permiso en el Mac».", "First tap “Ask on the Mac”."))
         }
 
+        let noPestana = T("Esa pestaña ya no existe.", "That tab no longer exists.")
         switch orden {
         case "pestana":
-            guard let nav = app.navegador else { return .fallo("No hay pestañas que mostrar.") }
+            guard let nav = app.navegador else {
+                return .fallo(T("No hay pestañas que mostrar.", "There are no tabs to show."))
+            }
             guard let v = a.valor, v.isFinite, v == v.rounded(), v >= 1, v <= Double(nav.total) else {
-                return .fallo("Esa pestaña ya no existe.")
+                return .fallo(noPestana)
             }
             let i = Int(v)
-            let titulo = i <= nav.pestanas.count ? nav.pestanas[i - 1].t : "Pestaña \(i)"
+            let titulo = i <= nav.pestanas.count ? nav.pestanas[i - 1].t : T("Pestaña \(i)", "Tab \(i)")
             if prueba {
                 sim.pestana = i
                 refrescarContexto()
-                return .listo("Prueba: cambiaría a «\(titulo)»")
+                return .listo(T("Prueba: cambiaría a «\(titulo)»", "Test: would switch to “\(titulo)”"))
             }
-            guard let fuente = Guiones.pestana(app.id, i) else { return .fallo("Ese botón no existe.") }
+            guard let fuente = Guiones.pestana(app.id, i) else { return .fallo(Textos.botonNoExiste) }
             return .guion(fuente, nombreApp: nombre, mensaje: titulo, comprobar: { r in
-                (r?.int32Value ?? 0) == 1 ? nil : "Esa pestaña ya no existe."
+                (r?.int32Value ?? 0) == 1 ? nil : noPestana
             })
         case "etiqueta":
-            guard let f = app.finder else { return .fallo("No hay información del Finder.") }
-            guard f.seleccion > 0 else { return .fallo("Primero selecciona algo en el Finder.") }
-            guard let v = a.valor, v.isFinite, v == v.rounded(), v >= 0, v <= 7 else { return .fallo("Ese color no existe.") }
+            guard let f = app.finder else { return .fallo(T("No hay información del Finder.", "No info from the Finder.")) }
+            guard f.seleccion > 0 else {
+                return .fallo(T("Primero selecciona algo en el Finder.", "First select something in the Finder."))
+            }
+            guard let v = a.valor, v.isFinite, v == v.rounded(), v >= 0, v <= 7 else {
+                return .fallo(T("Ese color no existe.", "That color doesn’t exist."))
+            }
             let n = Int(v)
             if prueba {
                 sim.etiqueta = n
                 refrescarContexto()
-                return .listo("Prueba: \(Self.colores[n])")
+                return .listo(T("Prueba", "Test") + ": \(Self.color(n))")
             }
-            return .guion(Guiones.etiqueta(n), nombreApp: "Finder", mensaje: Self.colores[n], comprobar: { r in
+            return .guion(Guiones.etiqueta(n), nombreApp: "Finder", mensaje: Self.color(n), comprobar: { r in
                 let total = Int(r?.int32Value ?? 0)
-                if total == 0 { return "No hay nada seleccionado en el Finder." }
-                if total > 500 { return "Son demasiados ítems: selecciona 500 o menos." }
+                if total == 0 { return T("No hay nada seleccionado en el Finder.", "Nothing is selected in the Finder.") }
+                if total > 500 {
+                    return T("Son demasiados ítems: selecciona 500 o menos.", "Too many items: select 500 or fewer.")
+                }
                 return nil
             })
         case "posicion":
-            guard let m = app.musica, m.estado != "detenida" else { return .fallo("No suena nada en Música.") }
-            guard let v = a.valor, v.isFinite, v >= 0 else { return .fallo("Esa posición no es válida.") }
+            guard let m = app.musica, m.estado != "detenida" else {
+                return .fallo(T("No suena nada en Música.", "Nothing is playing in Music."))
+            }
+            guard let v = a.valor, v.isFinite, v >= 0 else {
+                return .fallo(T("Esa posición no es válida.", "That position isn’t valid."))
+            }
             let s = min(v, m.duracion ?? v)
             if prueba {
                 sim.posicion = s
                 sim.momento = Date()
                 refrescarContexto()
-                return .listo("Prueba: ir a \(Self.minutos(s))")
+                return .listo(T("Prueba: ir a \(Self.minutos(s))", "Test: go to \(Self.minutos(s))"))
             }
-            return .guion(Guiones.posicion(s), nombreApp: nombre, mensaje: "Ir a \(Self.minutos(s))", comprobar: nil)
+            return .guion(Guiones.posicion(s), nombreApp: nombre, mensaje: T("Ir a \(Self.minutos(s))", "Go to \(Self.minutos(s))"),
+                          comprobar: nil)
         case "reproducir", "siguiente", "anterior":
-            guard app.musica != nil, let fuente = Guiones.musica(orden) else { return .fallo("No hay información de Música.") }
-            let texto = orden == "reproducir" ? "Reproducir o pausa"
-                : orden == "siguiente" ? "Canción siguiente" : "Canción anterior"
+            guard app.musica != nil, let fuente = Guiones.musica(orden) else {
+                return .fallo(T("No hay información de Música.", "No info from Music."))
+            }
+            let texto = orden == "reproducir" ? T("Reproducir o pausa", "Play or pause")
+                : orden == "siguiente" ? T("Canción siguiente", "Next song") : T("Canción anterior", "Previous song")
             if prueba {
                 if orden == "reproducir" {
                     if sim.sonando { sim.posicion += Date().timeIntervalSince(sim.momento) }
@@ -551,26 +618,30 @@ final class Mando {
                 }
                 sim.momento = Date()
                 refrescarContexto()
-                return .listo("Prueba: \(texto)")
+                return .listo(T("Prueba", "Test") + ": \(texto)")
             }
             return .guion(fuente, nombreApp: nombre, mensaje: texto, comprobar: nil)
         default:
-            return .fallo("Ese botón no existe.")
+            return .fallo(Textos.botonNoExiste)
         }
     }
 
     private func ejecutarSistema(_ a: Accion) -> (ok: Bool, mensaje: String) {
         if a.id == "sistema.salida" { return ejecutarSalida(a) }
         let nombres = [
-            "sistema.anterior": "Anterior", "sistema.reproducir": "Reproducir o pausa",
-            "sistema.siguiente": "Siguiente", "sistema.silencio": "Silencio", "sistema.volumen": "Volumen",
-            "sistema.brillo_menos": "Brillo −", "sistema.brillo_mas": "Brillo +",
-            "sistema.teclado_menos": "Luz del teclado −", "sistema.teclado_mas": "Luz del teclado +",
-            "sistema.captura": "Captura", "sistema.bloquear": "Bloquear",
+            "sistema.anterior": T("Anterior", "Previous"), "sistema.reproducir": T("Reproducir o pausa", "Play or pause"),
+            "sistema.siguiente": T("Siguiente", "Next"), "sistema.silencio": T("Silencio", "Mute"),
+            "sistema.volumen": T("Volumen", "Volume"),
+            "sistema.brillo_menos": T("Brillo −", "Brightness −"), "sistema.brillo_mas": T("Brillo +", "Brightness +"),
+            "sistema.teclado_menos": T("Luz del teclado −", "Keyboard light −"),
+            "sistema.teclado_mas": T("Luz del teclado +", "Keyboard light +"),
+            "sistema.captura": T("Captura", "Screenshot"), "sistema.bloquear": T("Bloquear", "Lock"),
         ]
-        guard let nombre = nombres[a.id] else { return (false, "Ese botón no existe.") }
-        if prueba { return (true, "Prueba: \(nombre)") }
+        guard let nombre = nombres[a.id] else { return (false, Textos.botonNoExiste) }
+        if prueba { return (true, T("Prueba", "Test") + ": \(nombre)") }
         var mensaje = nombre
+        func silenciado(_ antes: Bool) -> String { antes ? T("Sonido", "Sound on") : T("Silencio", "Muted") }
+        func brillo(_ v: Double) -> String { T("Brillo", "Brightness") + " " + porciento(Int((v * 100).rounded())) }
         switch a.id {
         case "sistema.anterior", "sistema.reproducir", "sistema.siguiente":
             guard conPermiso() else { return (false, sinPermiso) }
@@ -584,34 +655,37 @@ final class Mando {
             let actual = Audio.silencio()
             if AXIsProcessTrusted() {
                 Multimedia.pulsar(Multimedia.silencio)
-                if let actual { mensaje = actual ? "Sonido" : "Silencio" }
+                if let actual { mensaje = silenciado(actual) }
             } else if let actual, Audio.ponerSilencio(!actual) {
-                mensaje = actual ? "Sonido" : "Silencio"
+                mensaje = silenciado(actual)
             } else {
                 _ = conPermiso()
                 return (false, sinPermiso)
             }
         case "sistema.volumen":
-            guard let v = a.valor, v.isFinite else { return (false, "Falta el valor del volumen.") }
+            guard let v = a.valor, v.isFinite else {
+                return (false, T("Falta el valor del volumen.", "The volume value is missing."))
+            }
             guard Audio.sePuedeCambiarVolumen() else {
-                return (false, "Esta salida de audio no deja cambiar el volumen desde aquí.")
+                return (false, T("Esta salida de audio no deja cambiar el volumen desde aquí.",
+                                 "This sound output doesn’t allow changing the volume from here."))
             }
             if AXIsProcessTrusted() {
                 volumenConAviso.pedir(v)
             } else {
                 _ = Audio.ponerVolumen(v)
             }
-            mensaje = "Volumen \(Int((max(0, min(1, v)) * 100).rounded())) %"
+            mensaje = T("Volumen", "Volume") + " " + porciento(Int((max(0, min(1, v)) * 100).rounded()))
         case "sistema.brillo_menos", "sistema.brillo_mas":
             let subir = a.id == "sistema.brillo_mas"
             let actual = Brillo.leer()
             if AXIsProcessTrusted() {
                 Multimedia.pulsar(subir ? Multimedia.subirBrillo : Multimedia.bajarBrillo)
                 if let actual {
-                    mensaje = "Brillo \(Int((Multimedia.paso(desde: actual, subir: subir) * 100).rounded())) %"
+                    mensaje = brillo(Multimedia.paso(desde: actual, subir: subir))
                 }
             } else if let actual, Brillo.poner(actual + (subir ? 1.0 : -1.0) / 16) {
-                mensaje = "Brillo \(Int((max(0, min(1, actual + (subir ? 1.0 : -1.0) / 16)) * 100).rounded())) %"
+                mensaje = brillo(max(0, min(1, actual + (subir ? 1.0 : -1.0) / 16)))
             } else {
                 _ = conPermiso()
                 return (false, sinPermiso)
@@ -623,7 +697,7 @@ final class Mando {
         case "sistema.captura":
             guard conPermiso() else { return (false, sinPermiso) }
             if let atajo = Teclado.interpretar("ctrl+shift+cmd+4") { Teclado.enviar(atajo) }
-            mensaje = "Captura: elige la zona en el Mac"
+            mensaje = T("Captura: elige la zona en el Mac", "Screenshot: choose the area on the Mac")
         case "sistema.bloquear":
             if !Pantalla.bloquear() {
                 guard conPermiso() else { return (false, sinPermiso) }
@@ -643,15 +717,17 @@ final class Mando {
     private func ejecutarSalida(_ a: Accion) -> (ok: Bool, mensaje: String) {
         guard let v = a.valor, v.isFinite, v == v.rounded(), v > 0, v <= Double(UInt32.max),
               let s = almacen.leer().1.sistema.salidas.first(where: { $0.id == UInt32(v) && $0.uid == (a.app ?? "") })
-        else { return (false, "Esa salida de sonido ya no está en el Mac.") }
-        if s.actual { return (true, "Ya suena por \(s.nombre)") }
-        if prueba { return (true, "Prueba: el sonido pasaría a \(s.nombre)") }
+        else { return (false, T("Esa salida de sonido ya no está en el Mac.", "That sound output is no longer on the Mac.")) }
+        if s.actual { return (true, T("Ya suena por \(s.nombre)", "Already playing on \(s.nombre)")) }
+        if prueba {
+            return (true, T("Prueba: el sonido pasaría a \(s.nombre)", "Test: sound would switch to \(s.nombre)"))
+        }
         guard Audio.ponerSalida(s.id) else {
             actualizarSistema()
-            return (false, "No pude pasar el sonido a \(s.nombre).")
+            return (false, T("No pude pasar el sonido a \(s.nombre).", "Couldn’t switch the sound to \(s.nombre)."))
         }
         actualizarSistema()
-        return (true, "Sonido por \(s.nombre)")
+        return (true, T("Sonido por \(s.nombre)", "Sound on \(s.nombre)"))
     }
 
     // MARK: Sesiones de Claude (claude.*)
@@ -659,22 +735,27 @@ final class Mando {
     /// Abre una sesión en la app de Claude con los mismos enlaces que usa la app en su menú del
     /// Dock y en Spotlight. Solo acepta sesiones que la Botonera está mostrando ahora.
     private func ejecutarClaude(_ a: Accion) -> (ok: Bool, mensaje: String) {
-        guard a.id == "claude.abrir" || a.id == "claude.te_espera" else { return (false, "Ese botón no existe.") }
-        guard let id = a.sesion, SesionesClaude.idValido(id) else { return (false, "Esa sesión no es válida.") }
+        guard a.id == "claude.abrir" || a.id == "claude.te_espera" else { return (false, Textos.botonNoExiste) }
+        guard let id = a.sesion, SesionesClaude.idValido(id) else {
+            return (false, T("Esa sesión no es válida.", "That session isn’t valid."))
+        }
         guard let sesion = almacen.leer().1.claude.sesiones.first(where: { $0.id == id }) else {
-            return (false, "Esa sesión ya no está abierta en el Mac.")
+            return (false, T("Esa sesión ya no está abierta en el Mac.", "That session is no longer open on the Mac."))
         }
         let ruta = a.id == "claude.te_espera" ? "needs-input" : "continue"
-        if prueba { return (true, "Prueba: abriría «\(sesion.nombre)» en Claude (\(ruta))") }
+        if prueba {
+            return (true, T("Prueba: abriría «\(sesion.nombre)» en Claude (\(ruta))",
+                            "Test: would open “\(sesion.nombre)” in Claude (\(ruta))"))
+        }
         guard let enlace = URL(string: "claude://code/\(ruta)?session=\(id)"),
               let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.anthropic.claudefordesktop")
-        else { return (false, "No encontré la app de Claude en el Mac.") }
+        else { return (false, T("No encontré la app de Claude en el Mac.", "Couldn’t find the Claude app on the Mac.")) }
         let config = NSWorkspace.OpenConfiguration()
         config.activates = true
         NSWorkspace.shared.open([enlace], withApplicationAt: app, configuration: config) { _, error in
             if let error { Registro.anotar("No pude abrir la sesión en Claude: \(error.localizedDescription)") }
         }
-        return (true, "Abriendo «\(sesion.nombre)» en el Mac")
+        return (true, T("Abriendo «\(sesion.nombre)» en el Mac", "Opening “\(sesion.nombre)” on the Mac"))
     }
 
     // MARK: Dock (dock.*)
@@ -684,22 +765,27 @@ final class Mando {
     /// Pestaña Mac: acomoda la ventana de la app que está al frente.
     private func ejecutarVentana(_ a: Accion) -> (ok: Bool, mensaje: String) {
         let accion = String(a.id.dropFirst("ventana.".count))
-        guard let que = Ventanas.nombres[accion] else { return (false, "Ese botón no existe.") }
-        if prueba { return (true, "Prueba: la ventana de \(appActual.nombre) quedaría \(que)") }
+        guard let que = Ventanas.lugar(accion) else { return (false, Textos.botonNoExiste) }
+        if prueba {
+            return (true, T("Prueba: la ventana de \(appActual.nombre) quedaría \(que)",
+                            "Test: the \(appActual.nombre) window would be \(que)"))
+        }
         return ventanas.ejecutar(accion, pid: pidActual, nombre: appActual.nombre)
     }
 
     private func ejecutarDock(_ a: Accion) -> (ok: Bool, mensaje: String) {
-        guard a.id == "dock.abrir" else { return (false, "Ese botón no existe.") }
+        guard a.id == "dock.abrir" else { return (false, Textos.botonNoExiste) }
         guard let v = a.valor, v.isFinite, v == v.rounded(), v > 0, v <= Double(Int32.max),
               let app = almacen.leer().1.dock.first(where: { $0.pid == Int32(v) && $0.id == (a.app ?? "") })
-        else { return (false, "Esa app ya no está abierta en el Mac.") }
-        if prueba { return (true, "Prueba: pondría \(app.nombre) al frente") }
+        else { return (false, T("Esa app ya no está abierta en el Mac.", "That app is no longer open on the Mac.")) }
+        if prueba {
+            return (true, T("Prueba: pondría \(app.nombre) al frente", "Test: would bring \(app.nombre) to the front"))
+        }
         guard DockMac.traerAlFrente(pid: app.pid, id: app.id, nombre: app.nombre) else {
             actualizarDock()
-            return (false, "\(app.nombre) ya se cerró.")
+            return (false, T("\(app.nombre) ya se cerró.", "\(app.nombre) has already quit."))
         }
-        return (true, "\(app.nombre) al frente")
+        return (true, T("\(app.nombre) al frente", "\(app.nombre) in front"))
     }
 }
 
@@ -767,7 +853,7 @@ final class Puente {
     func manejar(_ p: Peticion) -> Respuesta {
         guard anfitrionValido(p.cabeceras["host"]) else {
             Registro.anotar("Rechazado \(p.ip): nombre de equipo no permitido (\(p.cabeceras["host"] ?? "sin nombre"))")
-            return .texto("Nombre de equipo no permitido.", estado: 400)
+            return .texto(T("Nombre de equipo no permitido.", "Host name not allowed."), estado: 400)
         }
         let emparejado = { self.emparejamiento.valida(p.cabeceras["x-botonera"]) }
         // Con un iPhone emparejado por la conexión cifrada, el panel sin cifrar ya no hace nada:
@@ -778,11 +864,11 @@ final class Puente {
         }
         switch (p.metodo, p.ruta) {
         case ("GET", "/"), ("GET", "/index.html"):
-            guard let html = recursos.panel() else { return .texto("Falta el panel.", estado: 500) }
+            guard let html = recursos.panel() else { return .texto(T("Falta el panel.", "The panel is missing."), estado: 500) }
             return Respuesta(estado: 200, tipo: "text/html; charset=utf-8", cuerpo: html)
         case ("GET", "/cifrado"):
-            guard let u = recursos.url("cifrado.html"), let html = try? Data(contentsOf: u) else {
-                return .texto("Falta la página.", estado: 500)
+            guard let html = recursos.pagina("cifrado.html") else {
+                return .texto(T("Falta la página.", "The page is missing."), estado: 500)
             }
             Registro.anotar("Pasos de la conexión cifrada abiertos desde \(p.ip) (\(HTTP.equipo(p.cabeceras["user-agent"])))"
                             + (p.cifrada ? " por la conexión cifrada." : "."))
@@ -791,7 +877,9 @@ final class Puente {
                              politica: HTTP.politicaPaginas.replacingOccurrences(
                                 of: "img-src 'self' data:", with: "img-src 'self' data: \(cifrado.direccion)"))
         case ("GET", "/certificado.cer"):
-            guard let der = cifrado.raiz else { return .texto("La conexión cifrada aún no está lista.", estado: 404) }
+            guard let der = cifrado.raiz else {
+                return .texto(T("La conexión cifrada aún no está lista.", "The encrypted connection isn’t ready yet."), estado: 404)
+            }
             Registro.anotar("Certificado descargado desde \(p.ip) (\(HTTP.equipo(p.cabeceras["user-agent"]))): "
                             + "falta instalarlo en Ajustes y confiar en él.")
             return Respuesta(estado: 200, tipo: "application/x-x509-ca-cert", cuerpo: der)
@@ -845,7 +933,7 @@ final class Puente {
             guard emparejado() else { return noEmparejado() }
             return simular(p)
         default:
-            return .texto("No encontrado.", estado: 404)
+            return .texto(T("No encontrado.", "Not found."), estado: 404)
         }
     }
 
@@ -860,32 +948,36 @@ final class Puente {
     private func desbloqueoFaceID(_ p: Peticion) -> Respuesta {
         guard let iphone = emparejamiento.dispositivo(p.cabeceras["x-botonera"]) else { return noEmparejado() }
         guard p.cifrada else {
-            return .json(["ok": false, "error": "Desbloquear con Face ID funciona solo con la conexión cifrada."],
+            return .json(["ok": false, "error": T("Desbloquear con Face ID funciona solo con la conexión cifrada.",
+                                                  "Unlocking with Face ID only works over the encrypted connection.")],
                          estado: 403)
         }
         guard iphone.cifrado == true else {
             Registro.anotar("Desbloquear con Face ID: rechacé a \(iphone.nombre) (\(p.ip)): se emparejó sin cifrar.")
-            return .json(["ok": false, "error": "Este iPhone se emparejó sin cifrar. Para usar Face ID, emparéjalo "
-                            + "otra vez por la conexión cifrada (en el Mac: «Emparejar un iPhone…»)."], estado: 403)
+            return .json(["ok": false, "error": T(
+                "Este iPhone se emparejó sin cifrar. Para usar Face ID, emparéjalo otra vez por la conexión "
+                    + "cifrada (en el Mac: «Emparejar un iPhone…»).",
+                "This iPhone was paired without encryption. To use Face ID, pair it again over the encrypted "
+                    + "connection (on the Mac: “Pair an iPhone…”).")], estado: 403)
         }
         func falla(_ texto: String, _ estado: Int) -> Respuesta { .json(["ok": false, "error": texto], estado: estado) }
         switch (p.metodo, p.ruta) {
         case ("GET", "/api/desbloqueo/alta"):
             guard desbloqueo.activo else {
-                return falla("Primero, en el Mac: abre Escudero desde Spotlight y toca «Activar…» en «Desbloquear el Mac».", 409)
+                return falla(Textos.primeroActivar, 409)
             }
             switch llaves.opcionesAlta(dispositivo: iphone.huella) {
             case .success(let o): return .json(o)
             case .failure(let f): return falla(f.texto, f.estado)
             }
         case ("POST", "/api/desbloqueo/alta"):
-            guard p.cuerpo.count < 16384, let o = objeto(p) else { return falla("Pedido inválido.", 400) }
+            guard p.cuerpo.count < 16384, let o = objeto(p) else { return falla(Textos.pedidoInvalido, 400) }
             // Safari no deja crear dos llaves para el mismo Mac en un iPhone: si ya tenía una, la espera se cierra.
             if o["ya"] as? Bool == true {
                 guard llaves.altaAbierta else { return .json(["ok": true]) }
                 llaves.cerrarAlta()
                 Registro.anotar("Desbloquear con Face ID: \(iphone.nombre) (\(p.ip)) ya tenía su llave.")
-                return .json(["ok": true, "mensaje": "Este iPhone ya tenía su llave: listo."])
+                return .json(["ok": true, "mensaje": T("Este iPhone ya tenía su llave: listo.", "This iPhone already had its key: all set.")])
             }
             // El nombre de la llave lo manda el panel (con el iOS de hoy); si no viene, el del emparejamiento.
             let propio = (o["nombre"] as? String).map {
@@ -896,7 +988,8 @@ final class Puente {
             switch llaves.registrar(o, dispositivo: iphone.huella, nombre: nombreLlave) {
             case .success(let nombre):
                 Registro.anotar("Desbloquear con Face ID: \(nombre) creó su llave (\(p.ip)).")
-                return .json(["ok": true, "mensaje": "Listo: ya puedes desbloquear el Mac con Face ID"])
+                return .json(["ok": true, "mensaje": T("Listo: ya puedes desbloquear el Mac con Face ID",
+                                                  "Done: you can now unlock the Mac with Face ID")])
             case .failure(let f):
                 Registro.anotar("Desbloquear con Face ID: no acepté la llave de \(iphone.nombre) (\(p.ip)): \(f.detalle).")
                 return falla(f.texto, f.estado)
@@ -904,11 +997,12 @@ final class Puente {
         case ("GET", "/api/desbloqueo/reto"):
             if let problema = desbloqueo.problema(alPedir: false) { return falla(problema.texto, problema.estado) }
             guard llaves.cantidad > 0 else {
-                return falla("El Mac no tiene llaves: créala en los ajustes del panel (toca a Clawd).", 409)
+                return falla(T("El Mac no tiene llaves: créala en los ajustes del panel (toca a Clawd).",
+                               "The Mac has no keys: create one in the panel’s settings (tap Clawd)."), 409)
             }
             return .json(llaves.reto(dispositivo: iphone.huella))
         case ("POST", "/api/desbloqueo"):
-            guard p.cuerpo.count < 16384, let o = objeto(p) else { return falla("Pedido inválido.", 400) }
+            guard p.cuerpo.count < 16384, let o = objeto(p) else { return falla(Textos.pedidoInvalido, 400) }
             // La firma se revisa primero (y el desafío se gasta), aunque después no se pueda desbloquear.
             switch llaves.verificar(o, dispositivo: iphone.huella) {
             case .failure(let f):
@@ -924,7 +1018,7 @@ final class Puente {
                 }
             }
         default:
-            return .texto("No encontrado.", estado: 404)
+            return .texto(T("No encontrado.", "Not found."), estado: 404)
         }
     }
 
@@ -938,7 +1032,7 @@ final class Puente {
 
     private func emparejar(_ p: Peticion) -> Respuesta {
         guard let o = objeto(p), let codigo = o["codigo"] as? String else {
-            return .json(["ok": false, "error": "Pedido inválido."], estado: 400)
+            return .json(["ok": false, "error": Textos.pedidoInvalido], estado: 400)
         }
         let nombre = (o["nombre"] as? String) ?? "iPhone"
         let yaCifrado = emparejamiento.soloCifrado
@@ -950,9 +1044,9 @@ final class Puente {
                     + (olvidados == 0 ? "." : " y olvidé \(olvidados == 1 ? "1 llave entregada" : "\(olvidados) llaves entregadas") sin cifrar."))
             }
             return .json(["ok": true, "token": llave])
-        case .error(let texto):
+        case .error(let texto, let codigoMalo):
             Registro.anotar("Intento de emparejar fallido desde \(p.ip)")
-            return .json(["ok": false, "error": texto], estado: 400)
+            return .json(["ok": false, "error": texto, "codigoMalo": codigoMalo], estado: 400)
         }
     }
 
@@ -980,7 +1074,7 @@ final class Puente {
 
     private func accion(_ p: Peticion) -> Respuesta {
         guard let o = objeto(p), let id = o["id"] as? String, id.count < 80 else {
-            return .json(["ok": false, "error": "Pedido inválido."], estado: 400)
+            return .json(["ok": false, "error": Textos.pedidoInvalido], estado: 400)
         }
         let sesion = (o["sesion"] as? String).flatMap { $0.count <= 80 ? $0 : nil }
         let a = Accion(id: id, juego: o["juego"] as? String, app: o["app"] as? String,
@@ -1000,9 +1094,13 @@ final class Puente {
         case .fallo(let mensaje):
             return .json(["ok": false, "error": mensaje])
         case .enMarcha(let e):
-            guard e.esperar(2.5) else { return .json(["ok": true, "mensaje": "«\(e.nombre)» sigue corriendo en el Mac"]) }
-            if e.exito { return .json(["ok": true, "mensaje": "Listo: \(e.nombre)"]) }
-            return .json(["ok": false, "error": "«\(e.nombre)» no funcionó" + (e.error.isEmpty ? "." : ": \(e.error)")])
+            guard e.esperar(2.5) else {
+                return .json(["ok": true, "mensaje": T("«\(e.nombre)» sigue corriendo en el Mac",
+                                                       "“\(e.nombre)” is still running on the Mac")])
+            }
+            if e.exito { return .json(["ok": true, "mensaje": T("Listo", "Done") + ": \(e.nombre)"]) }
+            return .json(["ok": false, "error": T("«\(e.nombre)» no funcionó", "“\(e.nombre)” didn’t work")
+                            + (e.error.isEmpty ? "." : ": \(e.error)")])
         }
     }
 
@@ -1016,7 +1114,8 @@ final class Puente {
             return .json(["ok": false, "error": mensaje])
         case .permiso(let id, let nombre):
             mando.lector.pedirPermiso(id, nombre: nombre)
-            return .json(["ok": true, "mensaje": "Mira el Mac: pregunta si Escudero puede ver \(nombre)."])
+            return .json(["ok": true, "mensaje": T("Mira el Mac: pregunta si Escudero puede ver \(nombre).",
+                                                   "Check the Mac: it’s asking if Escudero can see \(nombre).")])
         case .guion(let fuente, let nombreApp, let mensaje, let comprobar):
             let r = mando.lector.ejecutar(fuente, nombreApp: nombreApp)
             DispatchQueue.main.async { self.mando.refrescarContexto(forzar: true) }
@@ -1036,7 +1135,8 @@ final class Puente {
     /// Solo en modo prueba: cambia la app inventada que ve el panel, si el Mac está en uso
     /// (`{"enUso": false}` = sin uso, como con la pantalla apagada), si está bloqueado
     /// (`{"bloqueado": true}`) o el desbloqueo con Face ID (`{"desbloqueo": "activar" | "alta" | "apagar"}`:
-    /// «activar» guarda una contraseña inventada, solo en memoria, y abre la espera del alta).
+    /// «activar» guarda una contraseña inventada, solo en memoria, y abre la espera del alta). También
+    /// cambia el idioma (`{"idioma": "es" | "en" | "automatico"}`), como al elegirlo en el Mac.
     private func simular(_ p: Peticion) -> Respuesta {
         if let o = objeto(p), let enUso = o["enUso"] as? Bool {
             DispatchQueue.main.sync { mando.macEnUso.simulado = enUso ? .enUso : .sinUso }
@@ -1068,6 +1168,16 @@ final class Puente {
             default:
                 return .json(["ok": false, "error": "¿activar, alta o apagar?"], estado: 400)
             }
+        }
+        if let o = objeto(p), let nombre = o["idioma"] as? String {
+            guard let e = Idioma.Eleccion(rawValue: nombre) else {
+                return .json(["ok": false, "error": "¿es, en o automatico?"], estado: 400)
+            }
+            DispatchQueue.main.sync {
+                Idioma.elegir(e)
+                mando.cambioIdioma()
+            }
+            return .json(["ok": true, "mensaje": "Idioma: \(Idioma.actual.rawValue)"])
         }
         guard let o = objeto(p), let app = o["app"] as? String, Simulacion.separar(app) != nil else {
             return .json(["ok": false, "error": "App desconocida."], estado: 400)

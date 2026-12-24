@@ -11,6 +11,8 @@ struct Opciones {
     /// de iOS llega a la copia de prueba, que solo escucha en este Mac).
     var anfitrionPrueba: String?
     var datos: URL
+    /// «--idioma es|en|automatico»: solo por esta vez, sin guardarlo (para probar y para las capturas).
+    var idioma: Idioma.Eleccion?
 
     init(argumentos: [String]) {
         var rutaDatos: String?
@@ -30,6 +32,9 @@ struct Opciones {
                 i += 1
             } else if a == "--anfitrion-prueba", i + 1 < argumentos.count {
                 anfitrionPrueba = argumentos[i + 1]
+                i += 1
+            } else if a == "--idioma", i + 1 < argumentos.count {
+                idioma = Idioma.Eleccion(rawValue: argumentos[i + 1])
                 i += 1
             } else if a == "--datos", i + 1 < argumentos.count {
                 rutaDatos = argumentos[i + 1]
@@ -205,6 +210,8 @@ struct LimiteClaude: Codable, Equatable {
 
 struct EstadoMac: Codable, Equatable {
     var nombre: String
+    /// El idioma de Escudero («es» o «en»). Al cambiarlo, el iPhone recibe la marca nueva del panel y se recarga.
+    var idioma = Idioma.actual.rawValue
     var accesibilidad: Bool
     /// Lo estás usando: sin bloquear, con la pantalla encendida y sin el protector de pantalla
     /// (ver `MacEnUso`). Mientras tanto el panel mantiene encendida la pantalla del iPhone.

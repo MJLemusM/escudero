@@ -264,7 +264,7 @@ private func corto(_ s: String, _ largo: Int) -> String {
 
 private func sitio(_ url: String) -> String {
     guard let c = URLComponents(string: url), let h = c.host, !h.isEmpty else {
-        if url.hasPrefix("file:") { return "archivo" }
+        if url.hasPrefix("file:") { return T("archivo", "file") }
         return url.isEmpty ? "" : corto(url, 40)
     }
     return h.hasPrefix("www.") ? String(h.dropFirst(4)) : h
@@ -399,7 +399,7 @@ final class LectorContexto {
         for (i, n) in nombres.prefix(80).enumerated() {
             let url = i < direcciones.count ? direcciones[i].texto : ""
             var titulo = corto(n.texto, 120)
-            if titulo.isEmpty { titulo = url.isEmpty ? "Pestaña nueva" : corto(url, 120) }
+            if titulo.isEmpty { titulo = url.isEmpty ? T("Pestaña nueva", "New tab") : corto(url, 120) }
             pestanas.append(Pestana(t: titulo, s: sitio(url)))
         }
         return InfoNavegador(actual: actual, total: nombres.count, pestanas: pestanas)
@@ -520,10 +520,11 @@ final class LectorContexto {
             guard let codigo = r.codigo else { return (true, r.resultado, "") }
             Registro.anotar("Orden a \(nombreApp) falló: \(r.mensaje) (\(codigo))")
             switch codigo {
-            case -1743: return (false, nil, "Falta el permiso para controlar \(nombreApp) (Automatización).")
-            case -1712: return (false, nil, "\(nombreApp) no respondió a tiempo.")
-            case -600, -609: return (false, nil, "\(nombreApp) no está abierta.")
-            default: return (false, nil, "\(nombreApp) no aceptó la orden.")
+            case -1743: return (false, nil, T("Falta el permiso para controlar \(nombreApp) (Automatización).",
+                                              "Escudero isn’t allowed to control \(nombreApp) (Automation)."))
+            case -1712: return (false, nil, T("\(nombreApp) no respondió a tiempo.", "\(nombreApp) didn’t respond in time."))
+            case -600, -609: return (false, nil, T("\(nombreApp) no está abierta.", "\(nombreApp) isn’t open."))
+            default: return (false, nil, T("\(nombreApp) no aceptó la orden.", "\(nombreApp) didn’t accept the command."))
             }
         }
     }
@@ -625,22 +626,28 @@ enum Simulacion {
         return (nombre, permiso)
     }
 
-    private static let pestanas: [Pestana] = [
-        Pestana(t: "Apple (Chile)", s: "apple.com"),
-        Pestana(t: "Pronóstico para Santiago", s: "meteochile.gob.cl"),
-        Pestana(t: "Escudero: el iPhone como barra táctil", s: "github.com"),
-        Pestana(t: "Documentación de Swift", s: "swift.org"),
-        Pestana(t: "Receta de pan amasado", s: "recetas.cl"),
-        Pestana(t: "Lluvias de primavera en el valle central y lo que viene para la semana", s: "noticias.cl"),
-        Pestana(t: "Correo", s: "mail.google.com"),
-        Pestana(t: "Mapa de Chiloé", s: "maps.apple.com"),
-        Pestana(t: "Pestaña nueva", s: ""),
-    ]
+    private static var pestanas: [Pestana] {
+        [
+            Pestana(t: T("Apple (Chile)", "Apple"), s: "apple.com"),
+            Pestana(t: T("Pronóstico para Santiago", "Forecast for Santiago"), s: "meteochile.gob.cl"),
+            Pestana(t: T("Escudero: el iPhone como barra táctil", "Escudero: your iPhone as a Touch Bar"), s: "github.com"),
+            Pestana(t: T("Documentación de Swift", "Swift documentation"), s: "swift.org"),
+            Pestana(t: T("Receta de pan amasado", "Homemade bread recipe"), s: "recetas.cl"),
+            Pestana(t: T("Lluvias de primavera en el valle central y lo que viene para la semana",
+                         "Spring rain in the central valley and what the rest of the week will bring"), s: "noticias.cl"),
+            Pestana(t: T("Correo", "Mail"), s: "mail.google.com"),
+            Pestana(t: T("Mapa de Chiloé", "Map of Chiloé"), s: "maps.apple.com"),
+            Pestana(t: T("Pestaña nueva", "New tab"), s: ""),
+        ]
+    }
 
-    private static let canciones = [
-        ("Canción de prueba", "Artista de prueba", "Álbum de prueba", 215.0),
-        ("Otra canción bastante más larga para ver cómo se corta", "Grupo inventado", "Disco inventado", 184.0),
-    ]
+    private static var canciones: [(String, String, String, Double)] {
+        [
+            (T("Canción de prueba", "Test song"), T("Artista de prueba", "Test artist"), T("Álbum de prueba", "Test album"), 215),
+            (T("Otra canción bastante más larga para ver cómo se corta", "Another, much longer song to see how it gets cut off"),
+             T("Grupo inventado", "Made-up band"), T("Disco inventado", "Made-up record"), 184),
+        ]
+    }
 
     static func lectura(_ clave: String, _ e: Estado) -> LectorContexto.Lectura {
         guard let (app, permiso) = separar(clave) else { return LectorContexto.Lectura() }
@@ -652,14 +659,14 @@ enum Simulacion {
             l.permiso = permiso
             if permiso == "si" { l.navegador = InfoNavegador(actual: e.pestana, total: pestanas.count, pestanas: pestanas) }
         case "finder":
-            titulo = "Descargas"
+            titulo = T("Descargas", "Downloads")
             l.permiso = permiso
             if permiso == "si" {
-                l.finder = InfoFinder(carpeta: "Descargas", seleccion: 1, nombre: "Cosecha 2026.xlsx",
-                                      clase: "Libro de Microsoft Excel", tamano: 245_760, etiqueta: e.etiqueta)
+                l.finder = InfoFinder(carpeta: titulo, seleccion: 1, nombre: T("Cosecha 2026.xlsx", "Harvest 2026.xlsx"),
+                                      clase: T("Libro de Microsoft Excel", "Microsoft Excel workbook"), tamano: 245_760, etiqueta: e.etiqueta)
             }
         case "musica":
-            titulo = "Música"
+            titulo = T("Música", "Music")
             l.permiso = permiso
             if permiso == "si" {
                 let c = canciones[e.cancion % canciones.count]
@@ -667,8 +674,8 @@ enum Simulacion {
                                       duracion: c.3, posicion: e.posicion,
                                       leido: e.momento.timeIntervalSince1970 * 1000, portada: "")
             }
-        case "word": titulo = "Informe de temporada.docx"
-        case "garageband": titulo = "Mi canción - Pistas"
+        case "word": titulo = T("Informe de temporada.docx", "Season report.docx")
+        case "garageband": titulo = T("Mi canción - Pistas", "My song - Tracks")
         default: titulo = "Claude"
         }
         l.titulo = titulo

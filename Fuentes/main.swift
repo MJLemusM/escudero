@@ -5,6 +5,9 @@ import SystemConfiguration
 // uso). Si algo todavía la llama, salir callado en vez de abrir una segunda Botonera.
 if CommandLine.arguments.contains("--uso-claude") { exit(0) }
 
+let opciones = Opciones(argumentos: CommandLine.arguments)
+Idioma.preparar(dirDatos: opciones.datos, forzado: opciones.idioma)
+
 // Abrir la Botonera sola al iniciar sesión en el Mac (ítem de inicio de macOS). Hay que correrlo
 // desde la app instalada: macOS registra la app desde la que se llama.
 //   ~/Applications/Botonera.app/Contents/MacOS/Botonera --iniciar-sesion si|no|estado
@@ -42,7 +45,7 @@ if CommandLine.arguments.contains("--revisar-guiones") {
 }
 
 // Dibuja la ventana de emparejar en PNG y lee su QR de vuelta (para revisar que la cámara lo entienda).
-//   Botonera --captura-emparejar /carpeta
+//   Botonera --captura-emparejar /carpeta [--idioma es|en]
 if let i = CommandLine.arguments.firstIndex(of: "--captura-emparejar"), i + 1 < CommandLine.arguments.count {
     _ = NSApplication.shared
     let carpeta = URL(fileURLWithPath: CommandLine.arguments[i + 1], isDirectory: true)
@@ -66,7 +69,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--captura-emparejar"), i + 1 < 
 }
 
 // Dibuja la ventana de opciones en PNG, sin mostrar nada en pantalla (para revisar cómo se ve).
-//   Botonera --captura-opciones /carpeta
+//   Botonera --captura-opciones /carpeta [--idioma es|en]
 if let i = CommandLine.arguments.firstIndex(of: "--captura-opciones"), i + 1 < CommandLine.arguments.count {
     _ = NSApplication.shared
     let carpeta = URL(fileURLWithPath: CommandLine.arguments[i + 1], isDirectory: true)
@@ -74,6 +77,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--captura-opciones"), i + 1 < C
     let huella = "3F A2 91 0C 55 E7 12 9B 4D 08 C1 7A 2E 90 B3 66 11 F4 5C 88 0A 9D E2 37 41 6B CC 02 98 5E A7 13"
     let http = "http://\(anfitrion).local:8090", https = "https://\(anfitrion).local:8443"
     let iphone13 = ["iPhone (iOS 26.1)"]
+    let ocupado = T("el puerto 8443 está ocupado", "port 8443 is in use")
     let casos: [(nombre: String, iphones: Int, acceso: Bool, oscura: Bool, cifrado: VentanaOpciones.Cifrado,
                  desbloqueo: VentanaOpciones.Desbloqueo)] = [
         ("opciones", 1, true, false, .init(listo: true, solo: false, huella: huella, direccion: http), .init()),
@@ -83,17 +87,18 @@ if let i = CommandLine.arguments.firstIndex(of: "--captura-opciones"), i + 1 < C
          .init(activo: true, esperando: true)),
         ("opciones-sinllave", 1, true, false, .init(listo: true, solo: true, huella: huella, direccion: https),
          .init(activo: true)),
-        ("opciones-sinpermiso", 0, false, false, .init(listo: false, error: "el puerto 8443 está ocupado", direccion: http),
+        ("opciones-sinpermiso", 0, false, false, .init(listo: false, error: ocupado, direccion: http),
          .init()),
-        ("opciones-oscura", 2, false, true, .init(listo: false, solo: true, huella: huella, error: "el puerto 8443 está ocupado", direccion: https),
+        ("opciones-oscura", 2, false, true, .init(listo: false, solo: true, huella: huella, error: ocupado, direccion: https),
          .init(activo: true, iphones: iphone13 + ["iPad (iOS 26.1)"],
-               aviso: "Se actualizó Escudero: vuelve a guardar la contraseña para seguir usándolo.", hayQueGuardar: true))]
+               aviso: T("Se actualizó Escudero: vuelve a guardar la contraseña para seguir usándolo.",
+                        "Escudero was updated: save the password again to keep using this."), hayQueGuardar: true))]
     var fallas = 0
     for c in casos {
         let v = VentanaOpciones(direccion: http)
         v.refrescar(emparejados: c.iphones, accesibilidad: c.acceso, cifrado: c.cifrado,
                     inicioActivo: c.nombre == "opciones" || c.nombre == "opciones-cifrada",
-                    avisoInicio: c.oscura ? "Falta aprobarla en Configuración del Sistema › General › Ítems de inicio." : "",
+                    avisoInicio: c.oscura ? Textos.faltaAprobarInicio : "",
                     desbloqueo: c.desbloqueo)
         let url = carpeta.appendingPathComponent(c.nombre + ".png")
         if v.guardarImagen(en: url, oscura: c.oscura) {
@@ -106,7 +111,6 @@ if let i = CommandLine.arguments.firstIndex(of: "--captura-opciones"), i + 1 < C
     exit(fallas == 0 ? 0 : 1)
 }
 
-let opciones = Opciones(argumentos: CommandLine.arguments)
 let aplicacion = NSApplication.shared
 let delegado = Delegado(opciones: opciones)
 aplicacion.delegate = delegado

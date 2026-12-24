@@ -12,17 +12,18 @@ enum InicioSesion {
     static func leer() -> (activo: Bool, aviso: String) {
         let estado = SMAppService.mainApp.status
         return (estado == .enabled,
-                estado == .requiresApproval
-                    ? "Falta aprobarla en Configuración del Sistema › General › Ítems de inicio." : "")
+                estado == .requiresApproval ? Textos.faltaAprobarInicio : "")
     }
 
     static var descripcion: String {
         switch SMAppService.mainApp.status {
-        case .enabled: return "Escudero se abre solo al iniciar sesión en el Mac."
-        case .requiresApproval: return "Falta aprobarla en Configuración del Sistema › General › Ítems de inicio."
+        case .enabled: return T("Escudero se abre solo al iniciar sesión en el Mac.", "Escudero opens by itself when you log in to the Mac.")
+        case .requiresApproval: return Textos.faltaAprobarInicio
         // .notFound también es lo que dice macOS de una app que nunca se ha registrado.
-        case .notRegistered, .notFound: return "Escudero no se abre solo al iniciar sesión."
-        @unknown default: return "No sé si Escudero se abre solo al iniciar sesión."
+        case .notRegistered, .notFound: 
+            return T("Escudero no se abre solo al iniciar sesión.", "Escudero doesn’t open by itself when you log in.")
+        @unknown default: 
+            return T("No sé si Escudero se abre solo al iniciar sesión.", "I can’t tell if Escudero opens when you log in.")
         }
     }
 
@@ -49,11 +50,11 @@ enum InicioSesion {
         case "no": activar = false
         case "estado": activar = nil
         default:
-            print("Uso: Botonera --iniciar-sesion si|no|estado")
+            print(T("Uso", "Usage") + ": Botonera --iniciar-sesion si|no|estado")
             return 2
         }
         if let activar, let error = cambiar(a: activar) {
-            print("No pude \(activar ? "activarlo" : "quitarlo"): \(error)")
+            print((activar ? T("No pude activarlo", "Couldn’t turn it on") : T("No pude quitarlo", "Couldn’t turn it off")) + ": \(error)")
             return 1
         }
         print(descripcion)

@@ -83,13 +83,14 @@ final class ServidorHTTP {
     }
 
     struct ErrorPuerto: Error, CustomStringConvertible {
-        let description: String
+        let es: String, en: String
+        var description: String { T(es, en) }
     }
 
     func iniciar() throws {
         signal(SIGPIPE, SIG_IGN)
         let fd = socket(AF_INET, SOCK_STREAM, 0)
-        guard fd >= 0 else { throw ErrorPuerto(description: "no pude crear el socket") }
+        guard fd >= 0 else { throw ErrorPuerto(es: "no pude crear el socket", en: "couldn’t create the socket") }
         var uno: Int32 = 1
         setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &uno, socklen_t(MemoryLayout<Int32>.size))
         var dir = sockaddr_in()
@@ -105,11 +106,11 @@ final class ServidorHTTP {
         guard enlace == 0 else {
             let e = String(cString: strerror(errno))
             close(fd)
-            throw ErrorPuerto(description: "el puerto \(puerto) no está libre (\(e))")
+            throw ErrorPuerto(es: "el puerto \(puerto) no está libre (\(e))", en: "port \(puerto) isn’t free (\(e))")
         }
         guard listen(fd, 32) == 0 else {
             close(fd)
-            throw ErrorPuerto(description: "no pude escuchar en el puerto \(puerto)")
+            throw ErrorPuerto(es: "no pude escuchar en el puerto \(puerto)", en: "couldn’t listen on port \(puerto)")
         }
         descriptor = fd
         let hilo = Thread { [weak self] in self?.aceptar() }
@@ -309,7 +310,7 @@ final class ServidorHTTPS {
 
     func iniciar() throws {
         guard let id = sec_identity_create(identidad), let p = NWEndpoint.Port(rawValue: puerto) else {
-            throw ServidorHTTP.ErrorPuerto(description: "no pude preparar el certificado")
+            throw ServidorHTTP.ErrorPuerto(es: "no pude preparar el certificado", en: "couldn’t prepare the certificate")
         }
         let tls = NWProtocolTLS.Options()
         sec_protocol_options_set_local_identity(tls.securityProtocolOptions, id)
