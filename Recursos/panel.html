@@ -79,6 +79,12 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .ctit{font-size:18px;line-height:1.3;font-weight:500;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;word-wrap:break-word}
 .cvac{font-size:15px;line-height:1.35;color:#8e8e93}
 .cmsg{font-size:15px;line-height:1.35;color:#d1d1d6}
+/* Con el Mac bloqueado, en vez de la app: un candado grande al centro */
+.bq{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:0}
+.bqi{width:88px;height:88px;flex:0 0 88px;border-radius:24px;background:#12352c;color:#5DCAA5;display:flex;align-items:center;justify-content:center;margin-bottom:16px}
+.bqi svg{width:54px;height:54px;stroke-width:1.6}
+.bqt{font-size:19px;font-weight:600}
+.bqs{font-size:14px;line-height:1.35;color:#a1a1a6;margin-top:6px;max-width:230px}
 .cbtn{margin-top:12px;min-height:46px;border-radius:12px;background:#0F6E56;color:#fff;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;cursor:pointer;text-align:center;padding:0 8px}
 .cbtn.dn{background:#0b5242}
 .tl{position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -253,7 +259,7 @@ a.db{text-decoration:none;color:#f2f2f7}
 .ip{display:flex;align-items:flex-start;margin-top:16px;font-size:17px;line-height:1.4;color:#f2f2f7}
 .ip b{flex:0 0 30px;width:30px;height:30px;border-radius:15px;background:#0F6E56;display:flex;align-items:center;justify-content:center;margin:0 12px 0 0;font-size:15px}
 .ip i{font-style:normal;font-weight:600}
-@media (max-height:340px){.chg{width:64px;height:64px}.chg .ch{width:50px;height:50px}.ai{width:38px;height:38px;flex-basis:38px}.mart{width:52px;height:52px;flex-basis:52px}.msl{flex-basis:34px;height:34px}.tg{width:34px;height:34px;border-radius:17px}.k svg{width:26px;height:26px;margin-bottom:4px}}
+@media (max-height:340px){.bqi{width:68px;height:68px;flex-basis:68px;border-radius:19px;margin-bottom:12px}.bqi svg{width:42px;height:42px}.chg{width:64px;height:64px}.chg .ch{width:50px;height:50px}.ai{width:38px;height:38px;flex-basis:38px}.mart{width:52px;height:52px;flex-basis:52px}.msl{flex-basis:34px;height:34px}.tg{width:34px;height:34px;border-radius:17px}.k svg{width:26px;height:26px;margin-bottom:4px}}
 /* iPhone angosto (SE, 6, 7, 8, mini): pestañas más apretadas para que quepa el estado de Claude */
 @media (max-width:720px){#tabs{margin:0 6px 0 4px}.tb{padding:0 8px;font-size:14px;margin-left:2px}#tapp{max-width:84px!important}}
 /* El SE original y el 5s (568 pt) */
@@ -370,6 +376,7 @@ kbdown:'<rect x="3" y="12" width="18" height="9" rx="2"/><path d="M7 15.5h.01M10
 kbup:'<rect x="3" y="12" width="18" height="9" rx="2"/><path d="M7 15.5h.01M10 15.5h.01M14 15.5h.01M17 15.5h.01M8.5 18h7M12 2.5V6M6.8 4.2l1.6 2M17.2 4.2l-1.6 2M3.5 8.2l2 .8M20.5 8.2l-2 .8"/>',
 moon:'<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/>',
 lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>',
+candado:'<rect x="5" y="10.5" width="14" height="10.5" rx="2.6"/><path d="M8 10.5V7.4a4 4 0 0 1 8 0v3.1"/><circle cx="12" cy="14.9" r="1.15" fill="currentColor" stroke="none"/><path d="M12 15.6v1.9"/>',
 faceid:'<path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M9 9v1.5M15 9v1.5M12 9v4h-1M9 16c1.8 1.4 4.2 1.4 6 0"/>',
 cmd:'<path d="M9 9V6.5A2.5 2.5 0 1 0 6.5 9H17.5A2.5 2.5 0 1 0 15 6.5V17.5A2.5 2.5 0 1 0 17.5 15H6.5A2.5 2.5 0 1 0 9 17.5Z"/>',
 reopen:'<path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M19 4v4h-4"/>',
@@ -528,7 +535,7 @@ var im=[$("clwb"),clawdGrande()];for(var i=0;i<im.length;i++){if(im[i].getAttrib
 
 /* Pintar */
 var NOLLEGO=T("No llegó al Mac. Revisa la Wi-Fi.","It didn’t reach the Mac. Check the Wi-Fi."),LISTO=T("Listo","Done");
-function banda(){var e=C.e;if(!e){return;}var c=e.claude,k=ST[c.estado]?c.estado:"sl",v=ST[k],n=(c.total!=null)?c.total:(c.sesiones||[]).length;app.className="s-"+k;$("st").textContent=v[0];$("st").style.color=v[1];$("sd").textContent=detalle(c);$("dot").style.display=k=="as"?"block":"none";var q=c.cuentas||{},r=(q.te_necesita||0)+(q.trabajando||0)+(q.libre||0);$("ses").textContent=r>0?(r==1?T("1 activa","1 active"):r+T(" activas"," active")):(n==0?T("sin sesiones","no sessions"):n+T(" en reposo"," idle"));$("tapp").textContent=e.app.nombre||"App";if(C.kAnt&&C.kAnt!=k&&k=="ha"&&(C.kAnt=="wk"||C.kAnt=="as")){C.fiesta=Date.now()+6000;setTimeout(pintarClawd,6100);}C.kAnt=k;pintarClawd();}
+function banda(){var e=C.e;if(!e){return;}var c=e.claude,k=ST[c.estado]?c.estado:"sl",v=ST[k],n=(c.total!=null)?c.total:(c.sesiones||[]).length;app.className="s-"+k;$("st").textContent=v[0];$("st").style.color=v[1];$("sd").textContent=detalle(c);$("dot").style.display=k=="as"?"block":"none";var q=c.cuentas||{},r=(q.te_necesita||0)+(q.trabajando||0)+(q.libre||0);$("ses").textContent=r>0?(r==1?T("1 activa","1 active"):r+T(" activas"," active")):(n==0?T("sin sesiones","no sessions"):n+T(" en reposo"," idle"));$("tapp").textContent=bloq(e)?T("Bloqueado","Locked"):(e.app.nombre||"App");if(C.kAnt&&C.kAnt!=k&&k=="ha"&&(C.kAnt=="wk"||C.kAnt=="as")){C.fiesta=Date.now()+6000;setTimeout(pintarClawd,6100);}C.kAnt=k;pintarClawd();}
 function aviso(){var a=$("aviso"),e=C.e;if(e&&C.ok&&!e.mac.accesibilidad&&C.t!="cl"&&C.t!="dock"&&C.t!="at"){a.textContent=T("En el Mac falta el permiso de Accesibilidad: los atajos, los títulos y las ventanas aún no funcionan.","Escudero needs the Accessibility permission on the Mac: shortcuts, titles and windows won’t work until then.");a.className="on";}else{a.className="";}}
 function htmlBotones(){var e=C.e,b=(e&&e.app.botones)||[],n=C.r*4,h="";for(var i=0;i<n;i++){var x=b[i];h+=x?key(x.icono,x.etiqueta,x.id):'<div class="k vacio"></div>';}return h;}
 function rApp(){pg.className=C.r==2?"big":"";pg.innerHTML='<div class="av"><div class="cx" id="cx"></div>'+grid(C.r,htmlBotones())+'</div>';C.ctxId="";rCtx();}
@@ -544,7 +551,12 @@ if(m.estado=="detenida"){h+='<div class="mtt" style="color:#a1a1a6">'+T("Nada so
 else{h+='<div class="mtt">'+esc(m.cancion||T("Sin título","Untitled"))+'</div>'+(m.artista?'<div class="one mta">'+esc(m.artista)+'</div>':'')+(m.album?'<div class="one mta">'+esc(m.album)+'</div>':'');}
 h+='</div></div>';if(m.estado!="detenida"&&m.duracion){h+='<div class="msl" id="ms"><div class="msf" id="msf"></div><div class="mtm"><span id="mpos">0:00</span><span>'+mmss(m.duracion)+'</span></div></div>';}
 return h+'<div class="mbt"><div class="mt" data-c="anterior">'+svg("prev")+'</div><div class="mt" data-c="reproducir">'+svg(m.estado=="sonando"?"pause":"play")+'</div><div class="mt" data-c="siguiente">'+svg("next")+'</div></div></div>';}
-function rCtx(){var x=$("cx");if(!x||!C.e){return;}var a=C.e.app,l=$("tl"),arriba=l?l.scrollTop:-1,h='<div class="chd"><div class="ai" id="ai"></div><div class="chn"><div class="one ctt">'+esc(a.nombre||"App")+'</div><div class="one cst">'+esc(subtitulo(a))+'</div></div></div><div class="cbd">';
+/* Con el Mac bloqueado, macOS dice que la app al frente es «loginwindow»: no tiene ícono ni nombre para mostrar */
+function bloq(e){return !!e&&(!!e.mac.bloqueado||e.app.id=="com.apple.loginwindow");}
+function bqTexto(){var d=$("bqs");if(!d){return;}var t=F.modo=="desb"?(F.env||Date.now()<F.hasta?T("Desbloqueando…","Unlocking…"):T("Toca el botón verde y mira el iPhone.","Tap the green button and look at the iPhone.")):T("Desbloquéalo en el Mac con tu contraseña.","Unlock it on the Mac with your password.");if(d.textContent!=t){d.textContent=t;}}
+function rCtx(){var x=$("cx");if(!x||!C.e){return;}
+if(bloq(C.e)){x.innerHTML='<div class="bq"><div class="bqi">'+svg("candado")+'</div><div class="bqt">'+T("Mac bloqueado","Mac locked")+'</div><div class="bqs" id="bqs"></div></div>';C.ctxId="";bqTexto();return;}
+var a=C.e.app,l=$("tl"),arriba=l?l.scrollTop:-1,h='<div class="chd"><div class="ai" id="ai"></div><div class="chn"><div class="one ctt">'+esc(a.nombre||"App")+'</div><div class="one cst">'+esc(subtitulo(a))+'</div></div></div><div class="cbd">';
 if(a.permiso=="preguntar"){h+='<div class="cmsg">'+T('Para mostrar aquí '+esc(QUE[a.id]||"su información")+', Escudero necesita permiso para ver '+esc(a.nombre)+'. El Mac lo pregunta una sola vez.','To show '+esc(QUE[a.id]||"its info")+' here, Escudero needs permission to see '+esc(a.nombre)+'. The Mac asks only once.')+'</div><div class="cbtn" data-c="permitir">'+T("Pedir permiso en el Mac","Ask on the Mac")+'</div>';}
 else if(a.permiso=="no"){h+='<div class="cmsg">'+T("Escudero no tiene permiso para ver ","Escudero isn’t allowed to see ")+esc(a.nombre)+'.</div><div class="cvac" style="margin-top:10px">'+T("En el Mac: Configuración del Sistema › Privacidad y seguridad › Automatización › Escudero.","On the Mac: System Settings › Privacy & Security › Automation › Escudero.").replace("&","&amp;")+'</div>';}
 else if(a.navegador){h+=htmlPestanas(a.navegador);}
@@ -636,7 +648,7 @@ function show(){var t=document.querySelectorAll(".tb");for(var i=0;i<t.length;i+
 /* Qué cambió: los botones (se vuelve a pintar todo) o solo la tarjeta de la app */
 function firmaB(a){return a.id+"|"+a.juego+"|"+JSON.stringify(a.botones);}
 function firmaC(a){var m=a.musica;return JSON.stringify([a.nombre,a.titulo,a.permiso,a.navegador,a.finder,m?[m.estado,m.cancion,m.artista,m.album,m.duracion,m.portada]:null]);}
-function aplicar(e){var antes=C.e;C.e=e;banda();aviso();if(C.t=="app"){if(!antes||!$("cx")||firmaB(antes.app)!=firmaB(e.app)){rApp();}else if(firmaC(antes.app)!=firmaC(e.app)){if(C.drag){C.pend=true;}else{rCtx();}}else{tickMusica();}}else if(C.t=="sys"){if(!$("sl")){rSys();}else{marcas();}}else if(C.t=="dock"){rDock();}else if(C.t=="at"){rAt();}else if(C.t=="mac"){if(!$("mst")){rMac();}else{pintarMedidas();}}else{rCl();}if($("salidas").className=="open"){rSal();}dAplicar();fAplicar();}
+function aplicar(e){var antes=C.e;C.e=e;banda();aviso();if(C.t=="app"){if(!antes||!$("cx")||firmaB(antes.app)!=firmaB(e.app)){rApp();}else if(firmaC(antes.app)!=firmaC(e.app)||bloq(antes)!=bloq(e)){if(C.drag){C.pend=true;}else{rCtx();}}else{tickMusica();}}else if(C.t=="sys"){if(!$("sl")){rSys();}else{marcas();}}else if(C.t=="dock"){rDock();}else if(C.t=="at"){rAt();}else if(C.t=="mac"){if(!$("mst")){rMac();}else{pintarMedidas();}}else{rCl();}if($("salidas").className=="open"){rSal();}dAplicar();fAplicar();}
 function sinConexion(){C.ok=false;app.className="s-sl";$("st").textContent=T("Sin conexión","Not connected");$("st").style.color="#888780";$("sd").textContent=T("buscando el Mac en la Wi-Fi…","looking for the Mac on Wi-Fi…");aviso();pintarClawd();dAplicar();fAplicar();}
 
 /* Hablar con el Mac */
@@ -744,7 +756,7 @@ if(modo!=F.modo){F.modo=modo;F.err="";F.retoF=0;F.altaF=0;}if(modo!="desb"){F.re
 var ahora=Date.now();if(modo=="desb"&&!F.env&&(!F.reto||ahora-F.reto.t>240000)&&ahora-F.retoF>10000){fReto();}
 if(m&&m.altaFaceID&&fPuede()&&!fMia()&&(!F.alta||ahora-F.alta.t>240000)&&ahora-F.altaF>10000){fAlta();}
 fPintar();if($("ajustes").className=="open"){fInfo();}}
-function fPintar(){var b=$("fid");if(!F.modo){b.className="";return;}var ocupado=F.env||Date.now()<F.hasta,t,listo;
+function fPintar(){var b=$("fid");bqTexto();if(!F.modo){b.className="";return;}var ocupado=F.env||Date.now()<F.hasta,t,listo;
 if(F.modo=="alta"){t=T("Activar el desbloqueo con Face ID","Turn on Face ID unlock");listo=!!F.alta;}else{t=ocupado?T("Desbloqueando…","Unlocking…"):T("Desbloquear el Mac","Unlock the Mac");listo=F.modo=="desb"&&!!F.reto;}
 var h=svg("faceid")+"<span>"+esc(t)+"</span>";if(h!=F.html){F.html=h;b.innerHTML=h;}b.className="on"+(F.modo=="rev"?" gr":"")+(ocupado||!listo?" es":"");}
 function fReto(){if(F.retoP){return;}F.retoP=true;pedir("GET","/api/desbloqueo/reto",null,function(st,j){F.retoP=false;if(st==200&&j&&j.ok&&j.reto){F.reto={reto:j.reto,rpId:j.rpId,llaves:j.llaves||[],t:Date.now()};F.err="";}else{F.reto=null;F.err=(j&&j.error)||NOLLEGO;F.retoF=Date.now();}fPintar();},8000);}
