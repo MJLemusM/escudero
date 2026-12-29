@@ -21,7 +21,9 @@ window.onerror=function(m,s,l,c){try{var t=String(m)+" ("+T("línea","line")+" "
 </script>
 <style>
 html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden}
-body{color:#f2f2f7;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:rgba(0,0,0,0);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+body{color:#f2f2f7;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:rgba(0,0,0,0);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;touch-action:none}
+/* El panel no se arrastra (none, desde iOS 13); solo se deslizan las listas y las ventanas largas */
+.scr,#ajustes,#salidas,#par{touch-action:manipulation;touch-action:pan-y}
 #app{position:fixed;top:0;left:0;right:0;bottom:0;padding:8px;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));box-sizing:border-box;display:flex;flex-direction:column}
 #tabs{display:flex;flex:0 0 auto;margin:0 10px 0 6px}
 .band{flex:0 0 52px;height:52px;border-radius:14px;background:#1c1c1e;display:flex;align-items:center;padding:0 10px 0 4px;box-sizing:border-box;margin-bottom:8px}
@@ -41,6 +43,8 @@ body{color:#f2f2f7;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue"
 svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tb{height:44px;padding:0 11px;border-radius:11px;font-size:15px;color:#a1a1a6;display:flex;align-items:center;cursor:pointer;position:relative;margin-left:3px}
 .tb.on{background:#3a3a3c;color:#fff}
+/* La zona que se toca llega hasta el borde de la pantalla y de la banda */
+.tb:after{content:"";position:absolute;left:-2px;right:-1px;top:-12px;bottom:-4px}
 /* Chispa de Claude: la imagen es una máscara y el color sale del estado */
 .chw{width:42px;height:42px;flex:0 0 42px;display:flex;align-items:center;justify-content:center}
 .ch{width:30px;height:30px;background-color:#6e6e73;-webkit-mask-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%23000' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M12 2.5v19M2.5 12h19M5.3 5.3l13.4 13.4M18.7 5.3L5.3 18.7'/%3E%3C/g%3E%3C/svg%3E");-webkit-mask-size:contain;-webkit-mask-repeat:no-repeat;-webkit-mask-position:center}
@@ -137,6 +141,14 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .mvg{position:absolute;right:0;top:0;bottom:0;width:calc(60% - 4px)}
 .mvg .k{font-size:13px}
 .mvg .k svg{width:34px;height:34px;margin-bottom:5px}
+/* Botones más bajos (la franja de Face ID o el aviso quitan alto): c1, c2 y c3, de más a menos espacio. Los pone ajustar() */
+.c1 .k{font-size:14px}
+.c1 .mvg .k{font-size:13px}
+.c1 .k svg{width:24px;height:24px;margin-bottom:4px}
+.c2 .k{font-size:12.5px;line-height:1.1}
+.c2 .k svg{width:20px;height:20px;margin-bottom:2px}
+.c3 .k{font-size:12px;line-height:1.1}
+.c3 .k svg{display:none}
 /* Dock: las apps abiertas en el Mac, en el orden de su Dock; la que está al frente va en verde */
 .dkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));grid-gap:8px}
 .dk{background:#1c1c1e;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 4px;box-sizing:border-box;min-width:0;cursor:pointer}
@@ -167,7 +179,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 /* Sistema: por dónde suena el Mac; al tocarla se elige otra salida */
 .ksal{grid-column:4 / span 2;flex-direction:row;justify-content:flex-start;padding:0 14px;text-align:left}
 #sali{display:flex;flex:0 0 auto}
-.ksal svg{margin:0 10px 0 0}
+.ksal svg{margin:0 10px 0 0!important}
 .salt{min-width:0;flex:1 1 auto}
 /* Ajustes y salidas: centrados si caben; si no, se deslizan (nunca quedan cortados arriba) */
 #salidas,#ajustes{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.92);display:none;z-index:10;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;padding:0 14px;padding:0 max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))}
@@ -538,7 +550,15 @@ var NOLLEGO=T("No llegó al Mac. Revisa la Wi-Fi.","It didn’t reach the Mac. C
 function banda(){var e=C.e;if(!e){return;}var c=e.claude,k=ST[c.estado]?c.estado:"sl",v=ST[k],n=(c.total!=null)?c.total:(c.sesiones||[]).length;app.className="s-"+k;$("st").textContent=v[0];$("st").style.color=v[1];$("sd").textContent=detalle(c);$("dot").style.display=k=="as"?"block":"none";var q=c.cuentas||{},r=(q.te_necesita||0)+(q.trabajando||0)+(q.libre||0);$("ses").textContent=r>0?(r==1?T("1 activa","1 active"):r+T(" activas"," active")):(n==0?T("sin sesiones","no sessions"):n+T(" en reposo"," idle"));$("tapp").textContent=bloq(e)?T("Bloqueado","Locked"):(e.app.nombre||"App");if(C.kAnt&&C.kAnt!=k&&k=="ha"&&(C.kAnt=="wk"||C.kAnt=="as")){C.fiesta=Date.now()+6000;setTimeout(pintarClawd,6100);}C.kAnt=k;pintarClawd();}
 function aviso(){var a=$("aviso"),e=C.e;if(e&&C.ok&&!e.mac.accesibilidad&&C.t!="cl"&&C.t!="dock"&&C.t!="at"){a.textContent=T("En el Mac falta el permiso de Accesibilidad: los atajos, los títulos y las ventanas aún no funcionan.","Escudero needs the Accessibility permission on the Mac: shortcuts, titles and windows won’t work until then.");a.className="on";}else{a.className="";}}
 function htmlBotones(){var e=C.e,b=(e&&e.app.botones)||[],n=C.r*4,h="";for(var i=0;i<n;i++){var x=b[i];h+=x?key(x.icono,x.etiqueta,x.id):'<div class="k vacio"></div>';}return h;}
-function rApp(){pg.className=C.r==2?"big":"";pg.innerHTML='<div class="av"><div class="cx" id="cx"></div>'+grid(C.r,htmlBotones())+'</div>';C.ctxId="";rCtx();}
+/* Que ningún texto se salga de su botón: se prueba del tamaño más grande al más chico hasta que todos caben a lo alto.
+   Con c2 basta menos margen: el paso siguiente ya quita los íconos. Después, si una palabra larga no cabe a lo ancho, se achica solo esa etiqueta. Sin «ya», solo si cambió el espacio. */
+function ajustar(ya){var m=pg.clientWidth+"x"+pg.clientHeight;if(!ya&&m==C.med){return;}C.med=m;
+var k=pg.querySelectorAll(".k:not(.vacio):not(.ksal)"),n=["","c1","c2","c3"],i,j,d,w;if(!k.length||!pg.clientHeight){return;}
+if(C.t=="app"&&C.r==2){n.unshift("big");}
+for(j=0;j<k.length;j++){k[j].lastChild.style.fontSize="";}
+for(i=0;i<n.length;i++){pg.className=n[i];for(j=0;j<k.length;j++){d=k[j].lastChild;if(k[j].offsetTop+k[j].offsetHeight-d.offsetTop-d.offsetHeight<(n[i]=="c2"?2:4)){break;}}if(j==k.length){break;}}
+for(j=0;j<k.length;j++){d=k[j].lastChild;w=k[j].clientWidth-6;if(d.offsetWidth>w){d.style.fontSize=Math.floor(parseFloat(getComputedStyle(d).fontSize)*w/d.offsetWidth*10)/10+"px";}}}
+function rApp(){pg.innerHTML='<div class="av"><div class="cx" id="cx"></div>'+grid(C.r,htmlBotones())+'</div>';ajustar(true);C.ctxId="";rCtx();}
 function subtitulo(a){if(a.permiso=="preguntar"){return T("Falta un permiso","Permission needed");}if(a.permiso=="no"){return T("Sin permiso","Not allowed");}if(a.navegador){var n=a.navegador.total;return n==0?T("Sin ventanas abiertas","No open windows"):(n==1?T("1 pestaña","1 tab"):n+T(" pestañas"," tabs"));}if(a.finder){return a.finder.carpeta||T("Escritorio","Desktop");}if(a.musica){var s=a.musica.estado;return s=="sonando"?T("Sonando","Playing"):(s=="pausa"?T("En pausa","Paused"):T("Nada sonando","Nothing playing"));}return a.juego=="general"?T("Botones generales","General buttons"):T("Botones de "+a.nombre,a.nombre+" buttons");}
 function htmlPestanas(n){if(!n.pestanas.length){return '<div class="cvac">'+T("No hay ventanas abiertas.","There are no open windows.")+'</div>';}var h='<div class="tl scr" id="tl">';for(var i=0;i<n.pestanas.length;i++){var p=n.pestanas[i];h+='<div class="tr'+(i+1==n.actual?' on':'')+'" data-i="'+(i+1)+'"><div class="one trt">'+esc(p.t)+'</div>'+(p.s?'<div class="one trs">'+esc(p.s)+'</div>':'')+'</div>';}if(n.total>n.pestanas.length){h+='<div class="cvac" style="padding:4px 6px 8px">'+T("y ","and ")+(n.total-n.pestanas.length)+T(" más"," more")+'</div>';}return h+'</div>';}
 function htmlFinder(f){var h='';
@@ -571,7 +591,7 @@ C.ctxId=a.id;C.tabAct=a.navegador?a.navegador.actual:0;}
 function verActual(l){var o=l.querySelector(".tr.on");if(!o){return;}var t=o.offsetTop,b=t+o.offsetHeight;if(t<l.scrollTop||b>l.scrollTop+l.clientHeight){l.scrollTop=Math.max(0,t-(l.clientHeight-o.offsetHeight)/2);}}
 function posMusica(m){if(!m||m.posicion==null){return 0;}var p=m.posicion;if(m.estado=="sonando"){p+=(Date.now()+C.skew-m.leido)/1000;}if(m.duracion){p=Math.min(p,m.duracion);}return Math.max(0,p);}
 function tickMusica(){if(C.t!="app"||!C.e||!C.e.app.musica||C.drag=="mus"){return;}var m=C.e.app.musica,f=$("msf"),t=$("mpos");if(!f||!t||!m.duracion){return;}var p=posMusica(m);f.style.width=(100*p/m.duracion)+"%";t.textContent=mmss(p);}
-function rSys(){var h=key("prev",T("Anterior","Previous"),"sistema.anterior")+key("play",T("Reproducir","Play"),"sistema.reproducir")+key("next",T("Siguiente","Next"),"sistema.siguiente")+key("mute",T("Silencio","Mute"),"sistema.silencio")+key("shot",T("Captura","Screenshot"),"sistema.captura")+key("sundown",T("Brillo −","Brightness −"),"sistema.brillo_menos")+key("sunup",T("Brillo +","Brightness +"),"sistema.brillo_mas")+key("kbdown",T("Luz teclado −","Key light −"),"sistema.teclado_menos")+key("kbup",T("Luz teclado +","Key light +"),"sistema.teclado_mas")+key("lock",T("Bloquear","Lock"),"sistema.bloquear")+'<div id="sl" style="grid-column:1 / span 3;position:relative;background:#2c2c2e;border-radius:14px;overflow:hidden;cursor:pointer"><div id="slf" style="position:absolute;left:0;top:0;bottom:0;width:0;background:#0F6E56"></div><div style="position:relative;display:flex;align-items:center;height:100%;padding:0 22px;font-size:17px;pointer-events:none">'+svg("vol","width:30px;height:30px;margin-right:12px")+T("Volumen","Volume")+'<span id="slv" style="margin-left:auto;font-weight:600">—</span></div></div>'+'<div class="k ksal" id="sal"><span id="sali"></span><div class="salt"><div class="one" style="font-size:12px;color:#a1a1a6">'+T("Suena por","Playing on")+'</div><div class="one" id="saln" style="font-size:15px;font-weight:600">—</div></div></div>';pg.className="";pg.innerHTML=grid(3,h,5);marcas();}
+function rSys(){var h=key("prev",T("Anterior","Previous"),"sistema.anterior")+key("play",T("Reproducir","Play"),"sistema.reproducir")+key("next",T("Siguiente","Next"),"sistema.siguiente")+key("mute",T("Silencio","Mute"),"sistema.silencio")+key("shot",T("Captura","Screenshot"),"sistema.captura")+key("sundown",T("Brillo −","Brightness −"),"sistema.brillo_menos")+key("sunup",T("Brillo +","Brightness +"),"sistema.brillo_mas")+key("kbdown",T("Luz teclado −","Key light −"),"sistema.teclado_menos")+key("kbup",T("Luz teclado +","Key light +"),"sistema.teclado_mas")+key("lock",T("Bloquear","Lock"),"sistema.bloquear")+'<div id="sl" style="grid-column:1 / span 3;position:relative;background:#2c2c2e;border-radius:14px;overflow:hidden;cursor:pointer"><div id="slf" style="position:absolute;left:0;top:0;bottom:0;width:0;background:#0F6E56"></div><div style="position:relative;display:flex;align-items:center;height:100%;padding:0 22px;font-size:17px;pointer-events:none">'+svg("vol","width:30px;height:30px;margin-right:12px")+T("Volumen","Volume")+'<span id="slv" style="margin-left:auto;font-weight:600">—</span></div></div>'+'<div class="k ksal" id="sal"><span id="sali"></span><div class="salt"><div class="one" style="font-size:12px;color:#a1a1a6">'+T("Suena por","Playing on")+'</div><div class="one" id="saln" style="font-size:15px;font-weight:600">—</div></div></div>';pg.innerHTML=grid(3,h,5);ajustar(true);marcas();}
 function pct(n){return n+T(" %","%");}
 function salActual(e){var s=(e&&e.sistema.salidas)||[];for(var i=0;i<s.length;i++){if(s[i].actual){return s[i];}}return null;}
 function marcas(){var e=C.e;if(!e){return;}var m=pg.querySelector('[data-id="sistema.silencio"]');if(m){m.className="k"+(e.sistema.silencio?" on":"");}if(!C.drag){var v=e.sistema.volumen,f=$("slf"),t=$("slv");if(f&&t){var p=(v==null)?null:Math.round(v*100);f.style.width=(p==null?0:p)+"%";t.textContent=p==null?"—":pct(p);if(p!=null){C.vol=p;}}}
@@ -628,7 +648,7 @@ h+=filaMac("red",T("Red","Network"),"↓ "+velocidad(m.bajada),"↑ "+velocidad(
 var usado=m.discoTotal>0?100*(1-m.discoLibre/m.discoTotal):0,cd=m.discoLibre<10?"#E24B4A":(m.discoLibre<30?"#EF9F27":"#5DCAA5");h+=filaMac("disco",T("Disco","Disk"),gb(m.discoLibre)+T(" GB libres"," GB free"),T("de ","of ")+gb(m.discoTotal)+" GB",usado,cd,m.discoLibre<30);
 var TT={normal:["Normal",""],tibio:[T("Tibio","Warm"),"#EF9F27"],alto:[T("Alta","High"),"#E24B4A"],critico:[T("Crítica","Critical"),"#E24B4A"]},tt=TT[m.temperatura]||TT.normal;h+=filaMac("temp",T("Temperatura","Temperature"),tt[0],encendido(m.encendido||0),null,tt[1],!!tt[1]);
 d.innerHTML=h;}
-function rMac(){var h="";for(var i=0;i<VEN.length;i++){h+=key("v_"+VEN[i][0],VEN[i][1],"ventana."+VEN[i][0]);}pg.className="";pg.innerHTML='<div class="mst" id="mst"></div><div class="mvg">'+grid(3,h,4)+'</div>';C.firmaMd="";pintarMedidas();}
+function rMac(){var h="";for(var i=0;i<VEN.length;i++){h+=key("v_"+VEN[i][0],VEN[i][1],"ventana."+VEN[i][0]);}pg.innerHTML='<div class="mst" id="mst"></div><div class="mvg">'+grid(3,h,4)+'</div>';ajustar(true);C.firmaMd="";pintarMedidas();}
 /* Dock: las apps abiertas en el Mac, en el orden de su Dock. Se ven tres filas; si hay más, se desliza.
    Se vuelve a dibujar solo si cambió la lista o el alto de la pantalla, sin perder lo deslizado */
 function rDock(){var e=C.e;if(!e){pg.innerHTML="";return;}var d=e.dock||[],alto=Math.max(56,Math.floor((pg.clientHeight-16)/3)),firma=JSON.stringify(d)+"|"+alto,l=$("dk");if(firma==C.firmaDk&&l){return;}C.firmaDk=firma;var arriba=l?l.scrollTop:0,h="";
@@ -687,9 +707,12 @@ if(C.drag=="vol"){C.drag=false;clearTimeout(volT);volT=0;accion({id:"sistema.vol
 else if(C.drag=="mus"){C.drag=false;if(C.e){accion({id:"contexto.posicion",app:C.e.app.id,valor:Math.round(C.mpos*10)/10},LISTO);}}
 if(C.pend){C.pend=false;if(C.t=="app"&&$("cx")){rCtx();}}}
 function move(e){if(e.type=="mousemove"&&Date.now()-lastTouch<800){return;}if(C.drag=="vol"){setV(px(e));}else if(C.drag=="mus"){setM(px(e));}}
+/* Frenar el movimiento del dedo hace que iOS descarte el toque, aunque se haya corrido apenas. Desde iOS 13 no hace falta: el
+   panel queda quieto con touch-action. iOS 12 no lo entiende y ahí se sigue frenando. */
+var QUIETO=!!(window.CSS&&CSS.supports&&CSS.supports("touch-action","none"));
 document.addEventListener("touchstart",down,{passive:true});
 document.addEventListener("mousedown",down,false);
-document.addEventListener("touchmove",function(e){if(!C.drag&&e.target.closest){var s=e.target.closest(".scr");if(s&&s.scrollHeight>s.clientHeight){var d=document.querySelectorAll(".tr.dn, .sr.dn, .dk.dn, .so.dn");for(var i=0;i<d.length;i++){d[i].classList.remove("dn");}return;}}e.preventDefault();move(e);},{passive:false});
+document.addEventListener("touchmove",function(e){if(!C.drag&&e.target.closest){var s=e.target.closest(".scr");if(s&&s.scrollHeight>s.clientHeight){var d=document.querySelectorAll(".tr.dn, .sr.dn, .dk.dn, .so.dn");for(var i=0;i<d.length;i++){d[i].classList.remove("dn");}return;}}if(C.drag||!QUIETO){e.preventDefault();}move(e);},{passive:false});
 document.addEventListener("mousemove",move,false);
 document.addEventListener("touchend",up,false);
 document.addEventListener("touchcancel",up,false);
@@ -705,14 +728,22 @@ if((r=t.closest(".tr"))){var todas=pg.querySelectorAll(".tr");for(var i=0;i<toda
 if((r=t.closest(".tg"))){if(r.className.indexOf("off")>=0){toast(T("Primero selecciona algo en el Finder","First select something in the Finder"),2000);return;}accion({id:"contexto.etiqueta",app:a.id,valor:+r.getAttribute("data-n")},LISTO);return;}
 if((r=t.closest(".mt, .cbtn"))){accion({id:"contexto."+r.getAttribute("data-c"),app:a.id},LISTO);return;}
 var k=t.closest(".k");if(!k||k.className.indexOf("vacio")>=0){return;}var id=k.getAttribute("data-id"),lb=k.getAttribute("data-l");if(!id){return;}if(id.indexOf("sistema.")===0||id.indexOf("ventana.")===0){accion({id:id},lb);}else{accion({id:id,juego:a.juego,app:a.id},lb);}},false);
-$("tabs").addEventListener("click",function(e){var t=e.target.closest?e.target.closest(".tb"):null;if(!t){return;}var antes=C.t;C.t=t.getAttribute("data-t");if(C.t!=antes&&C.t=="cl"){C.clDesde=Date.now();}show();
+/* Las pestañas cambian al levantar el dedo, sin esperar el «clic» de iOS (el que llega después no cuenta) */
+var TP=null,tabT=0;
+$("tabs").addEventListener("touchstart",function(e){var q=e.changedTouches[0];TP=e.touches.length==1&&e.target.closest?{t:e.target.closest(".tb"),x:q.clientX,y:q.clientY}:null;},{passive:true});
+$("tabs").addEventListener("touchend",function(e){var q=e.changedTouches[0],p=TP;TP=null;if(p&&p.t&&Math.abs(q.clientX-p.x)<30&&Math.abs(q.clientY-p.y)<30){tabT=Date.now();irA(p.t);}},false);
+$("tabs").addEventListener("click",function(e){var t=e.target.closest?e.target.closest(".tb"):null;if(t&&Date.now()-tabT>800){irA(t);}},false);
+function irA(t){var antes=C.t;C.t=t.getAttribute("data-t");if(C.t!=antes&&C.t=="cl"){C.clDesde=Date.now();}show();
 /* Avisarle al Mac en qué pestaña está (Atajos los revisa más seguido, Claude lee la conversación y Mac mide)
    sin esperar la respuesta en curso */
-var vig={at:1,cl:1,mac:1};if(C.t!=antes&&(vig[C.t]||vig[antes])&&C.ok&&llave){resondear();}},false);
+var vig={at:1,cl:1,mac:1};if(C.t!=antes&&(vig[C.t]||vig[antes])&&C.ok&&llave){resondear();}}
 $("salidas").addEventListener("click",function(e){var t=e.target;if(!t.closest){return;}if(t==$("salidas")||t.closest("#salc")){$("salidas").className="";return;}var r=t.closest(".so");if(!r){return;}$("salidas").className="";accion({id:"sistema.salida",valor:+r.getAttribute("data-o"),app:r.getAttribute("data-u")},r.getAttribute("data-n"));},false);
 
-/* Pantalla del iPhone encendida mientras usas el Mac. iOS 12 no deja que una página la mantenga
-   encendida, salvo mientras reproduce un video con sonido. Este (4 s de negro, 64×64, con una pista
+/* Pantalla del iPhone encendida mientras usas el Mac. Desde iOS 18.4 se le pide a iOS (navigator.wakeLock, solo por
+   https); en Safari ya se podía desde 16.4, pero desde la pantalla de inicio no hacía nada. Hay que pedirlo con un
+   toque la primera vez; después, y al volver al panel, basta con repetirlo.
+   Los iPhone más viejos no lo tienen: solo dejan la pantalla encendida mientras se reproduce un video con sonido, y iOS
+   lo muestra como si fuera música en la pantalla bloqueada y en el Apple Watch. El video (4 s de negro, 64×64, con una pista
    de audio en silencio) va escondido en un rincón y corre solo mientras el Mac está en uso; si no,
    se pausa y el iPhone se apaga solo como siempre. Va sin «loop» (con «loop» iOS sí deja apagar la
    pantalla): al pasar los 2,5 s vuelve atrás. iOS pide que el primer play venga de un toque: el
@@ -720,22 +751,29 @@ $("salidas").addEventListener("click",function(e){var t=e.target;if(!t.closest){
    -f lavfi -i anullsrc=r=22050:cl=mono -t 4 -c:v libx264 -profile:v baseline -level 3.0
    -pix_fmt yuv420p -c:a aac -b:a 16k -shortest -movflags +faststart -map_metadata -1 despierta.mp4 */
 var DK="botonera.despierta",VID="data:video/mp4;base64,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";
-var D={on:true,v:null,listo:false,preparando:false,activo:false,falla:"",rep:""};
+var D={on:true,v:null,listo:false,preparando:false,activo:false,falla:"",rep:"",w:null,pide:false,wl:dHayWake()};
 try{D.on=localStorage.getItem(DK)!="0";}catch(e){}
+function dHayWake(){var m=/ OS (\d+)_(\d+)/.exec(navigator.userAgent);return !!(navigator.wakeLock&&navigator.wakeLock.request)&&(!navigator.standalone||!m||+m[1]>18||(+m[1]==18&&+m[2]>=4));}
+/* iOS lo suelta solo al salir del panel; con el panel escondido, un rechazo no es una falla: se vuelve a pedir al volver */
+function dPedir(){var r;D.pide=true;function mal(x){D.pide=false;D.preparando=false;if(!document.hidden){dFallaDe(x);}}
+try{r=navigator.wakeLock.request("screen");}catch(x){mal(x);return;}
+r.then(function(l){D.pide=false;D.preparando=false;D.listo=true;D.w=l;if(!l.released){dAplicar();}},mal);}
 function dVideo(){if(D.v){return D.v;}var v=document.createElement("video");v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");v.setAttribute("preload","auto");v.setAttribute("aria-hidden","true");v.style.cssText="position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:1";v.src=VID;v.addEventListener("timeupdate",function(){if(v.currentTime>2.5){v.currentTime=Math.random();}},false);v.addEventListener("ended",function(){if(D.activo){dPlay();}},false);v.addEventListener("webkitbeginfullscreen",function(){try{v.webkitExitFullscreen();}catch(x){}D.on=false;dFalla("iOS abrió el video a pantalla completa","iOS opened the video in full screen");},false);document.body.appendChild(v);D.v=v;return v;}
 /* Un play que se corta con pause() avisa «AbortError»: eso no es una falla */
 function dFallaDe(x){var n=(x&&x.name)||"error";if(n!="AbortError"){dFalla(n);}}
 function dPlay(){var r;try{r=D.v.play();}catch(x){dFallaDe(x);return;}if(r&&r.then){r.then(null,dFallaDe);}}
-function dPreparar(){if(D.listo||D.preparando||!D.on||!llave){return;}var v=dVideo(),r;D.falla="";D.preparando=true;try{r=v.play();}catch(x){D.preparando=false;dFallaDe(x);return;}if(r&&r.then){r.then(function(){D.preparando=false;D.listo=true;dAplicar();},function(x){D.preparando=false;dFallaDe(x);});}else{D.preparando=false;D.listo=true;dAplicar();}}
+function dPreparar(){if(D.listo||D.preparando||!D.on||!llave){return;}if(D.wl){D.falla="";D.preparando=true;dPedir();return;}var v=dVideo(),r;D.falla="";D.preparando=true;try{r=v.play();}catch(x){D.preparando=false;dFallaDe(x);return;}if(r&&r.then){r.then(function(){D.preparando=false;D.listo=true;dAplicar();},function(x){D.preparando=false;dFallaDe(x);});}else{D.preparando=false;D.listo=true;dAplicar();}}
 function dQuiere(){return D.on&&!D.falla&&C.ok&&!!C.e&&C.e.mac.enUso!==false&&!document.hidden;}
-function dAplicar(){if(!D.v||!D.listo){return;}var q=dQuiere();if(q&&D.v.paused){dPlay();}else if(!q&&!D.v.paused){D.v.pause();}if(q!=D.activo){D.activo=q;dInformar(q?"activa":"libre",q?"":dPorque());}if($("ajustes").className=="open"){dInfo();}}
+function dAplicar(){if(!D.listo){return;}var q=dQuiere(),l=D.w;if(D.wl){if(l&&(l.released||!q)){D.w=null;if(!l.released){l.release();}}if(q&&!D.w&&!D.pide){dPedir();}}else if(q&&D.v.paused){dPlay();}else if(!q&&!D.v.paused){D.v.pause();}if(D.listo&&q!=D.activo){D.activo=q;dInformar(q?"activa":"libre",q?"":dPorque());}if($("ajustes").className=="open"){dInfo();}}
 function dPorque(){if(!D.on){return "apagado en los ajustes del panel";}if(!C.ok){return "sin conexión con el Mac";}if(document.hidden){return "panel cerrado";}return "Mac sin uso";}
 /* `m` va al registro del Mac (en español); `en`, la versión en inglés de lo que se muestra */
 function dFalla(m,en){D.falla=T(m,en||m);D.listo=false;D.activo=false;if(D.v&&!D.v.paused){try{D.v.pause();}catch(x){}}dInformar("falla",m);if($("ajustes").className=="open"){dInfo();}}
 function dInformar(e,d){var k=e+"|"+d;if(k==D.rep||!llave){return;}D.rep=k;pedir("POST","/api/pantalla",{e:e,d:d},function(){},5000);}
 function dInfo(){var t;if(!D.on){t=D.falla?T("No funcionó en este iPhone ("+D.falla+"), así que quedó apagado.","It didn’t work on this iPhone ("+D.falla+"), so it was turned off."):T("Apagado: el iPhone se apaga solo, como siempre.","Off: the iPhone’s screen turns off by itself, as usual.");}else if(D.falla){t=T("No funcionó ("+D.falla+"). Toca la pantalla para intentarlo de nuevo.","It didn’t work ("+D.falla+"). Tap the screen to try again.");}else if(!D.listo){t=T("Toca cualquier parte del panel para activarlo.","Tap anywhere on the panel to turn it on.");}else if(D.activo){t=T("Ahora la pantalla se mantiene encendida.","The screen is staying on.");}else if(C.ok&&C.e&&C.e.mac.enUso===false){t=T("El Mac está bloqueado o con la pantalla apagada: el iPhone se apagará solo.","The Mac is locked or its display is off: the iPhone’s screen will turn off by itself.");}else{t=T("Se activa cuando haya conexión con el Mac.","It turns on once the Mac is connected.");}$("dinfo").textContent=t;}
 function dCambiar(on){D.on=on;D.falla="";try{localStorage.setItem(DK,on?"1":"0");}catch(x){}pick("data-p",on?"1":"0");if(on&&!D.listo){dPreparar();}else{dAplicar();}dInfo();}
-document.addEventListener("touchend",dPreparar,true);document.addEventListener("click",dPreparar,true);
+/* En la franja de Face ID, el toque es primero para Face ID: la pantalla se pide después (ver el toque de «fid») */
+function dToque(ev){var t=ev.target;if(D.wl&&t&&t.closest&&t.closest("#fid")){return;}dPreparar();}
+document.addEventListener("touchend",dToque,true);document.addEventListener("click",dToque,true);
 /* Desbloquear el Mac con Face ID: una llave de acceso (WebAuthn) por iPhone. El Mac guarda solo la clave pública; con el Mac bloqueado,
    el panel pide un desafío, el iPhone lo firma con Face ID y el Mac lo comprueba antes de escribir la contraseña. Safari pide que Face ID
    empiece con el toque mismo: por eso el desafío (y las opciones del alta) se piden antes, apenas aparece el botón. */
@@ -756,9 +794,9 @@ if(modo!=F.modo){F.modo=modo;F.err="";F.retoF=0;F.altaF=0;}if(modo!="desb"){F.re
 var ahora=Date.now();if(modo=="desb"&&!F.env&&(!F.reto||ahora-F.reto.t>240000)&&ahora-F.retoF>10000){fReto();}
 if(m&&m.altaFaceID&&fPuede()&&!fMia()&&(!F.alta||ahora-F.alta.t>240000)&&ahora-F.altaF>10000){fAlta();}
 fPintar();if($("ajustes").className=="open"){fInfo();}}
-function fPintar(){var b=$("fid");bqTexto();if(!F.modo){b.className="";return;}var ocupado=F.env||Date.now()<F.hasta,t,listo;
+function fPintar(){var b=$("fid");bqTexto();if(!F.modo){b.className="";ajustar();return;}var ocupado=F.env||Date.now()<F.hasta,t,listo;
 if(F.modo=="alta"){t=T("Activar el desbloqueo con Face ID","Turn on Face ID unlock");listo=!!F.alta;}else{t=ocupado?T("Desbloqueando…","Unlocking…"):T("Desbloquear el Mac","Unlock the Mac");listo=F.modo=="desb"&&!!F.reto;}
-var h=svg("faceid")+"<span>"+esc(t)+"</span>";if(h!=F.html){F.html=h;b.innerHTML=h;}b.className="on"+(F.modo=="rev"?" gr":"")+(ocupado||!listo?" es":"");}
+var h=svg("faceid")+"<span>"+esc(t)+"</span>";if(h!=F.html){F.html=h;b.innerHTML=h;}b.className="on"+(F.modo=="rev"?" gr":"")+(ocupado||!listo?" es":"");ajustar();}
 function fReto(){if(F.retoP){return;}F.retoP=true;pedir("GET","/api/desbloqueo/reto",null,function(st,j){F.retoP=false;if(st==200&&j&&j.ok&&j.reto){F.reto={reto:j.reto,rpId:j.rpId,llaves:j.llaves||[],t:Date.now()};F.err="";}else{F.reto=null;F.err=(j&&j.error)||NOLLEGO;F.retoF=Date.now();}fPintar();},8000);}
 function fAlta(){if(F.altaP){return;}F.altaP=true;pedir("GET","/api/desbloqueo/alta",null,function(st,j){F.altaP=false;if(st==200&&j&&j.ok&&j.reto){F.alta={o:j,t:Date.now()};F.err="";}else{F.alta=null;F.err=(j&&j.error)||NOLLEGO;F.altaF=Date.now();}fPintar();if($("ajustes").className=="open"){fInfo();}},8000);}
 /* Lo que no funcionó: se muestra y queda anotado en el registro del Mac (sirve para ver qué dice Safari) */
@@ -785,7 +823,7 @@ function fInfo(){var m=fMac(),t,b=true,on=false;if(!window.PublicKeyCredential){
 else if(fMia()){b=false;t=m.desbloqueo=="listo"?T("Activo en este iPhone: con el Mac bloqueado, toca «Desbloquear el Mac» (abajo).","On for this iPhone: when the Mac is locked, tap “Unlock the Mac” (at the bottom)."):(m.desbloqueo=="revisar"?T("En pausa: en el Mac falta algo. Abre Escudero y revisa «Desbloquear el Mac».","Paused: something is missing on the Mac. Open Escudero and check “Unlock the Mac”."):T("Apagado en el Mac.","Turned off on the Mac."));}
 else if(m.altaFaceID){t=T("El Mac está esperando: toca Activar y confirma con Face ID.","The Mac is waiting: tap Turn on and confirm with Face ID.");on=true;}else{t=T("Primero, en el Mac: abre Escudero desde Spotlight y toca «Activar…» en «Desbloquear el Mac». Después, Activar aquí.","First, on the Mac: open Escudero from Spotlight and click “Turn On…” under “Unlock the Mac”. Then tap Turn on here.");}
 $("finfo").textContent=t;var v=$("factivar");v.style.display=b?"flex":"none";v.className="db"+(on?" on":"");}
-$("fid").addEventListener("click",function(){if(F.modo=="alta"){fActivar();}else if(F.modo){fDesbloquear();}},false);
+$("fid").addEventListener("click",function(){if(F.modo=="alta"){fActivar();}else if(F.modo){fDesbloquear();}dPreparar();},false);
 /* Ajustes (tocar la chispa) */
 function pick(a,val){var b=document.querySelectorAll(".db["+a+"]");for(var i=0;i<b.length;i++){b[i].className="db"+(b[i].getAttribute(a)==val?" on":"");}}
 $("who").addEventListener("click",function(){pick("data-r",String(C.r));pick("data-a",C.clawdOn?"1":"0");pick("data-p",D.on?"1":"0");dInfo();var seg=location.protocol=="https:";$("ainfo").textContent=((C.e&&C.ok)?T("Conectado a ","Connected to ")+C.e.mac.nombre:T("Sin conexión con el Mac","Not connected to the Mac"))+(seg?T(" · conexión cifrada"," · encrypted"):T(" · conexión sin cifrar"," · not encrypted"));$("cifrar").style.display=seg?"none":"flex";fInfo();$("ajustes").className="open";},false);
@@ -795,7 +833,7 @@ $("ajustes").addEventListener("click",function(e){if(e.target==$("ajustes")){$("
 function clk(){var n=new Date();$("clk").textContent=("0"+n.getHours()).slice(-2)+":"+("0"+n.getMinutes()).slice(-2);}
 clk();setInterval(function(){clk();if(C.e&&C.ok){banda();if(C.t=="cl"){C.tick=(C.tick||0)+1;rCl();}}},15000);
 setInterval(tickMusica,500);
-window.addEventListener("resize",function(){var l=$("tl");if(l){verActual(l);}if(C.t=="dock"){rDock();}else if(C.t=="at"){rAt();}},false);
+window.addEventListener("resize",function(){var l=$("tl");if(l){verActual(l);}ajustar();if(C.t=="dock"){rDock();}else if(C.t=="at"){rAt();}},false);
 document.addEventListener("visibilitychange",function(){dAplicar();fAplicar();if(!document.hidden&&llave&&$("par").className!="on"){C.v=0;iniciar();}},false);
 show();
 if(llave){iniciar();}

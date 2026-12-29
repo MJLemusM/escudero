@@ -101,7 +101,7 @@ No camera? In Safari, open the address shown in the window and type the 6-digit 
 
 ## Using it
 
-- **Settings:** tap the Claude spark (or Clawd) at the top left. You can choose 8 or 12 buttons per screen, the animation, whether to keep the screen on, and Face ID unlock. You can also reload the panel or forget this iPhone.
+- **Settings:** tap the Claude spark (or Clawd) at the top left. You can choose 8 or 12 buttons per screen, the animation, whether to keep the screen on, and Face ID unlock. You can also reload the panel or forget this iPhone. Before iOS 18.4, keeping the screen on needs a silent hidden video, so the Lock Screen may show Escudero as if it were playing something.
 - **Language:** in Escudero's window or menu, under **Idioma · Language**, choose Automatic, Español or English. Automatic uses your Mac's language: Spanish if it comes before English in your list of languages, and English otherwise. The panel on the iPhone switches by itself.
 - **Your own buttons:** every button is a keyboard shortcut. They live in [`Recursos/botones.json`](Recursos/botones.json), grouped by each app's bundle id, and each one has an `id`, a label in Spanish (`etiqueta`) and in English (`etiqueta_en`; without it, `etiqueta` is used in both languages), an icon (`icono`) and a shortcut (`atajo`, for example `cmd+shift+z`). The first 8 are the ones shown in 8-button mode. Icon names are the keys of `var I={…}` in [`Recursos/panel.html`](Recursos/panel.html). After editing the file, run `./construir.sh recursos`. Escudero reloads it by itself, without restarting.
   - To find an app's bundle id, run `osascript -e 'id of app "Safari"'`.
