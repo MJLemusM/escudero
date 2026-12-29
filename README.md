@@ -8,7 +8,7 @@ No App Store, no Xcode project, no dependencies: about 7,000 lines of Swift and 
 
 ![Demo: the panel changes its buttons for Safari, Finder, Music and VS Code, shows the Claude Code sessions and the system controls, and unlocks the Mac with Face ID](docs/demo.gif)
 
-<sub>Recorded in the iOS Simulator with sample data and the Spanish interface.</sub>
+<sub>Recorded in the iOS Simulator with sample data.</sub>
 
 > The interface is in English and Spanish. · **[Resumen en español ↓](#resumen-en-español)**
 
@@ -33,7 +33,7 @@ There's more:
 
 | Claude | System |
 |---|---|
-| ![The Claude tab, in Spanish: one session needs you, one is working and one is idle, with the latest messages of the first one](docs/claude.png) | ![The System tab, in Spanish: media keys, brightness, keyboard light, lock, volume and sound output](docs/sistema.png) |
+| ![The Claude tab: one session needs you, one is working and one is idle, with the latest messages of the first one](docs/claude.png) | ![The System tab: media keys, brightness, keyboard light, lock, volume and sound output](docs/sistema.png) |
 
 ## Requirements
 
